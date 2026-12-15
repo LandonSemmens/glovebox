@@ -1,0 +1,43 @@
+# Pattern (unsigned build, ad-hoc sign appex then app with entitlements, zip Payload) is the same technique used in public SideStore CI examples; written independently.
+name: Build IPA
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate
+      - name: Build
+        run: |
+          xcodebuild -project Glovebox.xcodeproj -scheme Glovebox \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" build
+      - name: Ad-hoc sign and package
+        run: |
+          APP=build/Build/Products/Release-iphoneos/Glovebox.app
+          codesign -f -s - --entitlements GloveboxWidgets/GloveboxWidgets.entitlements "$APP/PlugIns/GloveboxWidgets.appex"
+          codesign -f -s - --entitlements Glovebox/Glovebox.entitlements "$APP"
+          mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry Glovebox.ipa Payload
+          ls -l Glovebox.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Glovebox-ipa
+          path: Glovebox.ipa
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest Glovebox.ipa --title "Glovebox latest build" \
+            --notes "Build from commit ${GITHUB_SHA::7}. Download Glovebox.ipa and open it in SideStore."

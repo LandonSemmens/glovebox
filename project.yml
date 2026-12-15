@@ -1,0 +1,53 @@
+name: Glovebox
+options:
+  bundleIdPrefix: com.glovebox
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  Glovebox:
+    type: application
+    platform: iOS
+    sources: [Glovebox, Shared]
+    entitlements:
+      path: Glovebox/Glovebox.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.glovebox.app]
+    dependencies:
+      - target: GloveboxWidgets
+        embed: true
+    info:
+      path: Glovebox/Info.plist
+      properties:
+        CFBundleDisplayName: Glovebox
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.glovebox.app
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+  GloveboxWidgets:
+    type: app-extension
+    platform: iOS
+    sources: [GloveboxWidgets, Shared]
+    entitlements:
+      path: GloveboxWidgets/GloveboxWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.glovebox.app]
+    info:
+      path: GloveboxWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Glovebox Widgets
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.glovebox.app.widgets
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
