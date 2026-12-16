@@ -28,6 +28,7 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIBackgroundModes: [location]
+        NSSupportsLiveActivities: true
         NSLocationWhenInUseUsageDescription: "Glovebox uses your location to log the drives you take and measure their miles."
         NSLocationAlwaysAndWhenInUseUsageDescription: "Glovebox logs drives on its own, even when the app is closed. Choose Always so no drive is missed."
         NSLocationAlwaysUsageDescription: "Glovebox logs drives on its own, even when the app is closed. Choose Always so no drive is missed."

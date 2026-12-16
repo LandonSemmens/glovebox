@@ -8,6 +8,8 @@ struct SettingsView: View {
     @Query(sort: \Purpose.sortOrder) private var purposes: [Purpose]
     @Query(filter: #Predicate<Drive> { $0.deletedAt != nil }) private var trashed: [Drive]
     @ObservedObject private var tracker = DriveTracker.shared
+    @AppStorage(LiveDriveSetting.key) private var liveOn = true
+    @AppStorage(Notify.enabledKey) private var notifyOn = true
     @State private var counter = AppGroup.counter
     @State private var newVehicle = ""
     @State private var newPurpose = ""
@@ -26,6 +28,28 @@ struct SettingsView: View {
                 }
             }
             .listRowBackground(Color.card)
+
+            Section {
+                Toggle("Live drive card", isOn: $liveOn)
+                Toggle("Drive notifications", isOn: $notifyOn)
+                NavigationLink("Start drives from your car") { ShortcutsGuideView() }
+            } header: {
+                Text("Live drive")
+            } footer: {
+                Text("The live card shows miles and value on the Lock Screen and in the Dynamic Island while you drive. Turning it off removes it; tracking keeps running.")
+            }
+            .listRowBackground(Color.card)
+            .onChange(of: liveOn) { _, on in
+                if on {
+                    if tracker.phase == .driving {
+                        LiveDriveActivity.shared.begin(startedAt: tracker.driveStartedAt ?? Date(), miles: tracker.liveMiles,
+                                                       business: tracker.markedBusiness)
+                    }
+                } else {
+                    LiveDriveActivity.shared.endAll()
+                }
+            }
+            .onChange(of: notifyOn) { _, on in if on { Notify.requestPermission() } }
 
             Section("Drives") {
                 NavigationLink("Trash (\(trashed.count))") { TrashView() }

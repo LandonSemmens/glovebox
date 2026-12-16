@@ -251,3 +251,54 @@ final class TrackingHealthTests: XCTestCase {
         XCTAssertEqual(issues.last?.fix, .dismissForceQuit)
     }
 }
+
+final class LiveDriveTests: XCTestCase {
+    private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+
+    func testFirstUpdateAlwaysGoesThrough() {
+        var th = LiveUpdateThrottle()
+        XCTAssertTrue(th.shouldUpdate(miles: 0, now: t0))
+    }
+
+    func testSmallChangeWaitsForQuietInterval() {
+        var th = LiveUpdateThrottle()
+        _ = th.shouldUpdate(miles: 1.00, now: t0)
+        XCTAssertFalse(th.shouldUpdate(miles: 1.02, now: t0.addingTimeInterval(10)))
+        XCTAssertTrue(th.shouldUpdate(miles: 1.02, now: t0.addingTimeInterval(21)))
+    }
+
+    func testBigChangeGoesThroughButNotFasterThanMinInterval() {
+        var th = LiveUpdateThrottle()
+        _ = th.shouldUpdate(miles: 1.00, now: t0)
+        XCTAssertFalse(th.shouldUpdate(miles: 1.20, now: t0.addingTimeInterval(2)))
+        XCTAssertTrue(th.shouldUpdate(miles: 1.20, now: t0.addingTimeInterval(5)))
+    }
+
+    func testNoChangeNeverUpdatesEvenWhenQuiet() {
+        var th = LiveUpdateThrottle()
+        _ = th.shouldUpdate(miles: 2.0, now: t0)
+        XCTAssertFalse(th.shouldUpdate(miles: 2.0, now: t0.addingTimeInterval(120)))
+    }
+
+    func testForceAlwaysGoesThrough() {
+        var th = LiveUpdateThrottle()
+        _ = th.shouldUpdate(miles: 2.0, now: t0)
+        XCTAssertTrue(th.shouldUpdate(miles: 2.0, now: t0.addingTimeInterval(1), force: true))
+    }
+
+    func testResetStartsOver() {
+        var th = LiveUpdateThrottle()
+        _ = th.shouldUpdate(miles: 5.0, now: t0)
+        th.reset()
+        XCTAssertTrue(th.shouldUpdate(miles: 0, now: t0.addingTimeInterval(1)))
+    }
+
+    func testNoticeText() {
+        let a = DriveNotices.logged(miles: 4.24, value: 3.2224, business: false)
+        XCTAssertEqual(a.title, "Drive logged")
+        XCTAssertEqual(a.body, "4.2 mi. $3.22 if business. Open Glovebox to sort it.")
+        let b = DriveNotices.logged(miles: 10, value: 7.6, business: true)
+        XCTAssertEqual(b.body, "10.0 mi. Business, $7.60")
+        XCTAssertEqual(DriveNotices.detected().title, "Drive detected")
+    }
+}

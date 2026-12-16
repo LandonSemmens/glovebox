@@ -48,5 +48,8 @@ struct CounterWidget: Widget {
 
 @main
 struct GloveboxWidgetBundle: WidgetBundle {
-    var body: some Widget { CounterWidget() }
+    var body: some Widget {
+        CounterWidget()
+        DriveLiveActivity()
+    }
 }

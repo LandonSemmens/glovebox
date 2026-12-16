@@ -27,6 +27,7 @@ final class DriveTracker: NSObject, ObservableObject, CLLocationManagerDelegate 
         static let downgraded = "tracking.downgradedAt"
         static let lastPermission = "tracking.lastPermission"
         static let askedAlways = "tracking.askedAlways"
+        static let markedBusiness = "drive.markedBusiness"
     }
 
     private let manager = CLLocationManager()
@@ -43,6 +44,10 @@ final class DriveTracker: NSObject, ObservableObject, CLLocationManagerDelegate 
     private var backgroundSession: CLBackgroundActivitySession?
     private var lastPersist = Date.distantPast
     private var lastProgressLog = Date.distantPast
+    /// Set by Mark business (Live Activity button or Shortcuts) while a drive is recorded.
+    @Published private(set) var markedBusiness = UserDefaults.standard.bool(forKey: Key.markedBusiness) {
+        didSet { UserDefaults.standard.set(markedBusiness, forKey: Key.markedBusiness) }
+    }
 
     private override init() {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -51,6 +56,7 @@ final class DriveTracker: NSObject, ObservableObject, CLLocationManagerDelegate 
         machine = TripMachine(state: DriveTracker.loadState(stateURL) ?? TripState())
         super.init()
         manager.delegate = self
+        DriveBridge.handler = { [weak self] command in self?.handle(command) }
         manager.activityType = .automotiveNavigation
         manager.desiredAccuracy = kCLLocationAccuracyBestForNavigation
         manager.distanceFilter = kCLDistanceFilterNone
@@ -92,12 +98,43 @@ final class DriveTracker: NSObject, ObservableObject, CLLocationManagerDelegate 
     func appBecameActive() {
         refreshHealth()
         armBackground()
+        // The app is open, so iOS allows a Live Activity now: this is how a drive detected in the
+        // background gets one once Landon taps the "drive detected" notification.
+        if phase == .driving {
+            LiveDriveActivity.shared.begin(startedAt: machine.state.tripStart ?? Date(), miles: liveMiles,
+                                           business: markedBusiness)
+        } else {
+            LiveDriveActivity.shared.endAll()
+        }
+        if Notify.enabled { Notify.requestPermission() }
     }
 
-    // MARK: Manual control (debug screen now, App Intents in Phase 3)
+    // MARK: Manual control (debug screen, App Intents, Live Activity buttons)
 
     func startDriveNow() { feed(.manualStart(Date())) }
     func endDriveNow() { feed(.manualEnd(Date())) }
+
+    /// Marks the drive being recorded as business; it is saved already sorted.
+    func markBusinessNow() {
+        guard phase == .driving else {
+            log.add("Mark business ignored: not driving")
+            return
+        }
+        markedBusiness = true
+        log.add("Marked as business")
+        LiveDriveActivity.shared.update(miles: liveMiles, business: true, force: true)
+    }
+
+    var driveStartedAt: Date? { phase == .driving ? machine.state.tripStart : nil }
+
+    private func handle(_ command: DriveCommand) {
+        log.add("Command from Shortcuts or the live card: \(command)")
+        switch command {
+        case .start: startDriveNow()
+        case .end: endDriveNow()
+        case .markBusiness: markBusinessNow()
+        }
+    }
 
     var stateSummary: String {
         let s = machine.state
@@ -111,6 +148,7 @@ final class DriveTracker: NSObject, ObservableObject, CLLocationManagerDelegate 
 
     private func feed(_ event: TripEvent) {
         let before = machine.state.phase
+        let milesBefore = liveMiles
         let actions = machine.handle(event)
         for a in actions { run(a) }
         phase = machine.state.phase
@@ -120,7 +158,29 @@ final class DriveTracker: NSObject, ObservableObject, CLLocationManagerDelegate 
             log.add(String(format: "Driving: %.2f mi, %d pts, last fix ±%.0f m", liveMiles,
                            machine.state.points.count, lastFixAccuracy ?? -1))
         }
+        syncLiveActivity(before: before, milesBefore: milesBefore)
         if phase != before || Date().timeIntervalSince(lastPersist) > 30 { persist() }
+    }
+
+    /// Keeps the Live Activity and the local notifications in step with the drive.
+    private func syncLiveActivity(before: TripPhase, milesBefore: Double) {
+        let live = LiveDriveActivity.shared
+        if phase == .driving {
+            if before != .driving {
+                markedBusiness = false
+                live.begin(startedAt: machine.state.tripStart ?? Date(), miles: liveMiles, business: false)
+                // Detected on its own in the background: no Live Activity is possible without push.
+                if !machine.state.manual && Notify.enabled && UIApplication.shared.applicationState != .active {
+                    let n = DriveNotices.detected()
+                    Notify.post(id: "detected", title: n.title, body: n.body)
+                }
+            } else {
+                live.update(miles: liveMiles, business: markedBusiness)
+            }
+        } else if before == .driving {
+            live.end(miles: milesBefore, business: markedBusiness)
+            markedBusiness = false
+        }
     }
 
     private func run(_ action: TripAction) {
@@ -132,6 +192,12 @@ final class DriveTracker: NSObject, ObservableObject, CLLocationManagerDelegate 
         case .finish(let trip):
             let d = DriveSaver.save(trip, in: Database.container.mainContext)
             lastDriveSaved = Date()
+            if markedBusiness { Store.sort(d, as: .business, in: Database.container.mainContext) }
+            if Notify.enabled {
+                let n = DriveNotices.logged(miles: d.miles, value: d.miles * MileageRates.rate(on: d.startDate),
+                                            business: d.classification == .business)
+                Notify.post(id: "logged", title: n.title, body: n.body)
+            }
             log.add(String(format: "Saved drive %.2f mi, %@ to %@%@", d.miles,
                            trip.start.formatted(date: .omitted, time: .shortened),
                            trip.end.formatted(date: .omitted, time: .shortened),
@@ -401,6 +467,11 @@ final class DriveTracker: NSObject, ObservableObject, CLLocationManagerDelegate 
 }
 
 enum Notify {
+    static let enabledKey = "notify.drives.enabled"
+
+    /// Settings switch for the "drive detected" and "drive logged" notifications. On by default.
+    static var enabled: Bool { UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true }
+
     static func requestPermission() {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
     }

@@ -5,8 +5,11 @@ Personal iPhone mileage tracker, sideloaded with SideStore. The `.xcodeproj` is 
 ## Layout
 - `Glovebox/`: the app (SwiftUI, SwiftData). `Glovebox/Tracking/`: background drive detection, debug log, route map snapshots.
 - `GloveboxCore/`: pure logic (distance math, the drive state machine, tracking health). Compiled into the app and unit tested with `swift test` (`Package.swift`, `Tests/`), which runs first in CI.
-- `GloveboxWidgets/`: the one widget extension.
+- `GloveboxWidgets/`: the one widget extension (Live Activity / Dynamic Island card, widgets).
+- `Shared/`: code compiled into both the app and the extension (App Group lookup, Live Activity attributes, the Start/End/Mark business App Intents).
+- `Glovebox/Intents/`: App Shortcuts and the in-app guide for the CarPlay / Bluetooth automation.
 
 ## Credits
+- Live Activity, Dynamic Island and App Intents code (Phase 3) is written from Apple's ActivityKit, WidgetKit and AppIntents documentation. A GitHub search for MIT/Apache/BSD examples found only React Native wrappers and unlicensed demos, so nothing was copied.
 - Drive detection is adapted from e-mission's iOS trip diary (https://github.com/e-mission/e-mission-data-collection, `src/ios/Location`), BSD-3-Clause, Copyright (c) 2020-2021 Alliance for Sustainable Energy. Taken from it: the wait-at-a-geofence / wake-on-exit / track / end-after-no-movement / re-arm cycle, checking the geofence state right after arming (iOS only reports an inside-to-outside crossing), the half-second wait before that check, and the accuracy and duplicate-point filters. Their code is Objective-C tied to a Cordova plugin, so it was rewritten in Swift rather than copied. License notice: `LICENSES/e-mission-data-collection-BSD-3-Clause.txt`. LocoKit (LGPL-3.0) and LocoKit2 (MPL-2.0) were looked at and not used because of their licenses.
 The ad-hoc-sign-then-package CI pattern (build unsigned, `codesign -f -s - --entitlements` the extension then the app, zip `Payload/`) is a common technique; public examples consulted for reference only (none carry a license, so no code was copied): Jopheus/Keyboard-Pro, demic-dev/poco-notes.
