@@ -38,6 +38,8 @@ targets:
         NSLocationAlwaysUsageDescription: "Glovebox logs drives on its own, even when the app is closed. Choose Always so no drive is missed."
         NSCalendarsFullAccessUsageDescription: "Glovebox reads your calendar to match a drive to an appointment near where it ended, so it can suggest Business and the client name. It never changes or sends your events."
         NSCalendarsUsageDescription: "Glovebox reads your calendar to match a drive to an appointment near where it ended, so it can suggest Business and the client name. It never changes or sends your events."
+        NSCameraUsageDescription: "Glovebox uses the camera to photograph receipts and your odometer. Photos stay on this phone."
+        NSPhotoLibraryUsageDescription: "Glovebox lets you pick a receipt or odometer photo from your library. Photos stay on this phone."
         NSMotionUsageDescription: "Glovebox uses motion to tell driving from walking, so drives start and end at the right time."
         NSLocationTemporaryUsageDescriptionDictionary:
           DriveTracking: "Precise location is needed to measure your miles accurately."

@@ -42,6 +42,11 @@ struct RootView: View {
     private var unsorted: [Drive]
 
     var body: some View {
+        tabs
+            .overlay { UndoBanner() }
+    }
+
+    private var tabs: some View {
         TabView(selection: $tab) {
             Tab("To sort", systemImage: "arrow.left.arrow.right", value: AppTab.toSort) {
                 NavigationStack { DriveListView(mode: .toSort) }

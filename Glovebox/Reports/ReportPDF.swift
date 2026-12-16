@@ -84,9 +84,11 @@ enum ReportPDF {
         let laterTableTop: CGFloat = 52
         let showMonths = report.months.count > 1 && report.months.count <= 24
         let clientLines = min(report.clients.count, 30)
+        let vehicleLines = min(report.vehicles.count, 20)
         let tailHeight: CGFloat = 24 + 10 + (report.leftOutUnsorted > 0 ? 16 : 0)
             + (showMonths ? 20 + 13 * CGFloat(report.months.count) : 0)
-            + (clientLines > 0 ? 24 + 13 * CGFloat(clientLines) : 0) + 22
+            + (clientLines > 0 ? 24 + 13 * CGFloat(clientLines) : 0)
+            + (vehicleLines > 0 ? 24 + 13 * CGFloat(vehicleLines) : 0) + 22
 
         // Which rows go on which page, and where the totals end up.
         var pages: [[Int]] = [[]]
@@ -221,8 +223,13 @@ enum ReportPDF {
         }
         y += 20
 
-        if t.parkingCents + t.tollsCents > 0 {
-            text("Parking \(ReportFormat.money(cents: t.parkingCents)) · Tolls \(ReportFormat.money(cents: t.tollsCents)) (not included in value)",
+        if t.expenseCents > 0 {
+            var parts: [String] = []
+            if t.parkingCents > 0 { parts.append("Parking \(ReportFormat.money(cents: t.parkingCents))") }
+            if t.tollsCents > 0 { parts.append("Tolls \(ReportFormat.money(cents: t.tollsCents))") }
+            if t.gasCents > 0 { parts.append("Gas \(ReportFormat.money(cents: t.gasCents))") }
+            if t.otherCents > 0 { parts.append("Other \(ReportFormat.money(cents: t.otherCents))") }
+            text("Expenses \(ReportFormat.money(cents: t.expenseCents)): " + parts.joined(separator: " · ") + " (not included in mileage value)",
                  at: CGPoint(x: margin, y: y), width: contentWidth, font: .systemFont(ofSize: 8), color: grey)
             y += 12
         }
@@ -248,6 +255,22 @@ enum ReportPDF {
             y += 14
             for c in report.clients.prefix(30) {
                 let line = "\(c.name): \(c.drives) drive\(c.drives == 1 ? "" : "s"), \(ReportFormat.miles(tenths: c.milesTenths)) mi, \(ReportFormat.money(cents: c.valueCents))"
+                text(line, at: CGPoint(x: margin, y: y), width: contentWidth, font: .systemFont(ofSize: 9))
+                y += 13
+            }
+        }
+        if !report.vehicles.isEmpty {
+            y += 8
+            text("BY VEHICLE", at: CGPoint(x: margin, y: y), width: 200, font: .systemFont(ofSize: 7, weight: .semibold), color: grey)
+            y += 14
+            for v in report.vehicles.prefix(20) {
+                var line = "\(v.name): \(v.drives) drive\(v.drives == 1 ? "" : "s"), \(ReportFormat.miles(tenths: v.milesTenths)) mi"
+                if v.businessMilesTenths > 0, v.businessMilesTenths != v.milesTenths {
+                    line += " (\(ReportFormat.miles(tenths: v.businessMilesTenths)) business)"
+                }
+                line += ", \(ReportFormat.money(cents: v.valueCents))"
+                if v.expenseCents > 0 { line += ", expenses \(ReportFormat.money(cents: v.expenseCents))" }
+                if let o = v.odometer { line += " · odometer \(OdometerEntry.text(o.reading)) on \(ReportFormat.usDate(o.date))" }
                 text(line, at: CGPoint(x: margin, y: y), width: contentWidth, font: .systemFont(ofSize: 9))
                 y += 13
             }

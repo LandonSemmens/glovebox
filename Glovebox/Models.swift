@@ -17,6 +17,15 @@ enum ExpenseKind: String, CaseIterable, Identifiable {
     case parking, toll, gas, other
     var id: String { rawValue }
     var label: String { rawValue.capitalized }
+    var symbol: String {
+        switch self {
+        case .parking: return "parkingsign.circle"
+        case .toll: return "road.lanes"
+        case .gas: return "fuelpump"
+        case .other: return "dollarsign.circle"
+        }
+    }
+    var category: ExpenseCategory { ExpenseCategory(rawValue: rawValue) ?? .other }
 }
 
 @Model
@@ -24,6 +33,8 @@ final class Vehicle {
     var name: String = ""
     var isDefault: Bool = false
     var startOdometer: Double = 0
+    /// Odometer readings with an optional photo (Phase 7), e.g. one at the start of each year.
+    @Relationship(deleteRule: .cascade, inverse: \OdometerReading.vehicle) var readings: [OdometerReading] = []
     init(name: String, isDefault: Bool = false, startOdometer: Double = 0) {
         self.name = name
         self.isDefault = isDefault
@@ -81,10 +92,30 @@ final class Client {
 }
 
 /// GPS points of a drive, stored as flat [lat, lon, lat, lon, ...] (filled by Phase 2).
+/// `times` (seconds since 1970, one per point) is saved since Phase 7; older routes have none
+/// and get times spread by distance when they are split (`Track.points`).
 @Model
 final class Route {
     var coordinates: [Double] = []
-    init(coordinates: [Double] = []) { self.coordinates = coordinates }
+    var times: [Double] = []
+    init(coordinates: [Double] = [], times: [Double] = []) {
+        self.coordinates = coordinates
+        self.times = times
+    }
+}
+
+/// An odometer reading for a vehicle, with an optional photo kept as a file (see `PhotoStore`).
+@Model
+final class OdometerReading {
+    var date: Date = Date()
+    var reading: Double = 0
+    var photoFile: String = ""
+    var vehicle: Vehicle?
+    init(date: Date, reading: Double, photoFile: String = "") {
+        self.date = date
+        self.reading = reading
+        self.photoFile = photoFile
+    }
 }
 
 @Model
@@ -93,6 +124,9 @@ final class Expense {
     var amount: Double = 0
     var date: Date = Date()
     var note: String = ""
+    /// Receipt photo file name in the app's Receipts folder ("" for none). Photos are files, not
+    /// database blobs, so the store stays small.
+    var receiptFile: String = ""
     var drive: Drive?
     var kind: ExpenseKind {
         get { ExpenseKind(rawValue: kindRaw) ?? .other }
@@ -120,6 +154,8 @@ final class Drive {
     var isManual: Bool = false
     var isSample: Bool = false
     var deletedAt: Date?
+    /// The miles include the return leg (doubled when it was turned on).
+    var roundTrip: Bool = false
 
     /// Phase 6 suggestion. While the drive is Unsorted these hold what the rules propose;
     /// one tap on Confirm applies them. `autoSorted` marks a drive the rules sorted on their own.
@@ -156,6 +192,14 @@ final class Drive {
     }
 
     var value: Double { classification == .business ? miles * MileageRates.rate(on: startDate) : 0 }
+
+    /// Expenses by kind, legacy Phase 1 parking and tolls fields included.
+    var expenseTotals: ExpenseTotals {
+        var items = expenses.map { ExpenseItem(kind: $0.kind.category, amount: $0.amount) }
+        if parking > 0 { items.append(ExpenseItem(kind: .parking, amount: parking)) }
+        if tolls > 0 { items.append(ExpenseItem(kind: .toll, amount: tolls)) }
+        return ExpenseTotals.of(items)
+    }
 
     init(startDate: Date, endDate: Date, startName: String, endName: String, miles: Double) {
         self.startDate = startDate

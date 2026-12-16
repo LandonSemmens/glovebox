@@ -24,8 +24,30 @@ enum Store {
         let cutoff = Calendar.current.date(byAdding: .day, value: -30, to: .now) ?? .now
         let old = (try? ctx.fetch(FetchDescriptor<Drive>(predicate: #Predicate { $0.deletedAt != nil }))) ?? []
         for d in old where (d.deletedAt ?? .now) < cutoff { ctx.delete(d) }
+        migrateExtras(ctx)
         try? ctx.save()
+        PhotoStore.removeOrphans(ctx)
         WidgetSync.refresh(ctx)
+    }
+
+    /// Phase 1 kept parking and tolls as two plain numbers on a drive. Since Phase 7 they are
+    /// expenses (with receipts); move any old amounts over once. Totals stay the same.
+    static func migrateExtras(_ ctx: ModelContext) {
+        let fd = FetchDescriptor<Drive>(predicate: #Predicate { $0.parking > 0 || $0.tolls > 0 })
+        for d in (try? ctx.fetch(fd)) ?? [] {
+            if d.parking > 0 {
+                let e = Expense(kind: .parking, amount: d.parking, date: d.endDate)
+                ctx.insert(e)
+                e.drive = d
+                d.parking = 0
+            }
+            if d.tolls > 0 {
+                let e = Expense(kind: .toll, amount: d.tolls, date: d.endDate)
+                ctx.insert(e)
+                e.drive = d
+                d.tolls = 0
+            }
+        }
     }
 
     /// Sets business/personal and the matching default purpose ("Business" / "Personal").

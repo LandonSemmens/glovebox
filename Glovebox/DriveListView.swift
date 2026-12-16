@@ -23,12 +23,23 @@ struct DriveListView: View {
     private var drives: [Drive]
     @State private var filter: DriveFilter = .all
     @State private var showAdd = false
+    @State private var selecting = false
+    @State private var selection = Set<PersistentIdentifier>()
+    @State private var askJoin = false
 
     private var shown: [Drive] {
         drives.filter { mode == .toSort ? $0.classification == .unsorted : filter.matches($0) }
     }
 
     private var suggested: [Drive] { shown.filter { $0.hasSuggestion } }
+
+    private var picked: [Drive] { drives.filter { selection.contains($0.persistentModelID) } }
+
+    /// Joining needs 2 or more drives with no other drive between them (in all drives, not just this tab).
+    private var canJoin: Bool {
+        let positions = drives.enumerated().filter { selection.contains($0.element.persistentModelID) }.map(\.offset)
+        return DriveJoin.areConsecutive(positions)
+    }
 
     private var days: [(day: Date, drives: [Drive])] {
         let cal = Calendar.current
@@ -45,20 +56,78 @@ struct DriveListView: View {
         .background(Color.asphalt)
         .navigationTitle(mode == .toSort ? "To sort" : "All drives")
         .toolbar {
-            if mode == .toSort, !suggested.isEmpty {
+            if mode == .toSort, !suggested.isEmpty, !selecting {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Confirm all (\(suggested.count))") {
-                        for d in suggested { Store.accept(d, in: ctx) }
+                        let batch = suggested
+                        EditHistory.shared.perform("Confirmed \(batch.count) suggestions", batch) {
+                            for d in batch { Store.accept(d, in: ctx) }
+                        }
                     }
                     .accessibilityLabel("Confirm all \(suggested.count) suggestions")
                 }
             }
-            ToolbarItem(placement: .primaryAction) {
-                Button { showAdd = true } label: { Image(systemName: "plus") }
-                    .accessibilityLabel("Add a drive")
+            ToolbarItem(placement: .topBarLeading) { UndoToolbarButton() }
+            if !shown.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(selecting ? "Done" : "Select") {
+                        selecting.toggle()
+                        selection.removeAll()
+                    }
+                }
+            }
+            if !selecting {
+                ToolbarItem(placement: .primaryAction) {
+                    Button { showAdd = true } label: { Image(systemName: "plus") }
+                        .accessibilityLabel("Add a drive")
+                }
             }
         }
+        .safeAreaInset(edge: .bottom) { if selecting { joinBar } }
         .sheet(isPresented: $showAdd) { NavigationStack { DriveEditorView(drive: nil) } }
+        .confirmationDialog("Join \(selection.count) drives into one?", isPresented: $askJoin, titleVisibility: .visible) {
+            Button("Join") {
+                DriveEdits.join(picked, ctx)
+                selection.removeAll()
+                selecting = false
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Miles add up to \(Fmt.miles(picked.map(\.miles).reduce(0, +))) mi; the route runs from the first start to the last end.")
+        }
+    }
+
+    private var joinBar: some View {
+        VStack(spacing: 6) {
+            if selection.count >= 2, !canJoin {
+                Text("Pick drives next to each other, with no other drive in between.")
+                    .font(.caption).foregroundStyle(Color.personal)
+            }
+            HStack(spacing: 12) {
+                Button {
+                    askJoin = true
+                } label: {
+                    Label(selection.count >= 2 ? "Join \(selection.count) drives" : "Pick 2 or more to join", systemImage: "link")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(!canJoin)
+                Button(role: .destructive) {
+                    let batch = picked
+                    EditHistory.shared.perform("Moved \(batch.count) to Trash", batch) {
+                        for d in batch { d.deletedAt = .now }
+                        try? ctx.save()
+                        WidgetSync.refresh(ctx)
+                    }
+                    selection.removeAll()
+                } label: { Image(systemName: "trash") }
+                .buttonStyle(.bordered)
+                .disabled(selection.isEmpty)
+                .accessibilityLabel("Move selected drives to Trash")
+            }
+        }
+        .padding(.horizontal).padding(.vertical, 10)
+        .background(.bar)
     }
 
     private var chips: some View {
@@ -91,7 +160,28 @@ struct DriveListView: View {
         .frame(maxWidth: .infinity)
     }
 
+    @ViewBuilder
     private var list: some View {
+        if selecting {
+            List(selection: $selection) {
+                ForEach(days, id: \.day) { group in
+                    Section {
+                        ForEach(group.drives) { d in
+                            DriveRow(drive: d).listRowBackground(Color.card)
+                        }
+                    } header: {
+                        Text(group.day.formatted(.dateTime.weekday(.wide).month().day()))
+                    }
+                }
+            }
+            .environment(\.editMode, .constant(.active))
+            .asphalt()
+        } else {
+            plainList
+        }
+    }
+
+    private var plainList: some View {
         List {
             ForEach(days, id: \.day) { group in
                 Section {
@@ -100,16 +190,24 @@ struct DriveListView: View {
                             .listRowBackground(Color.card)
                             .swipeActions(edge: .leading, allowsFullSwipe: true) {
                                 if d.hasSuggestion {
-                                    Button { Store.accept(d, in: ctx) } label: { Label("Confirm", systemImage: "checkmark") }
+                                    Button {
+                                        EditHistory.shared.perform("Confirmed suggestion", [d]) { Store.accept(d, in: ctx) }
+                                    } label: { Label("Confirm", systemImage: "checkmark") }
                                         .tint((Classification(rawValue: d.suggestedClassificationRaw) ?? .business).color)
                                 }
-                                Button { Store.sort(d, as: .business, in: ctx) } label: { Label("Business", systemImage: "briefcase") }
+                                Button {
+                                    EditHistory.shared.perform("Sorted as Business", [d]) { Store.sort(d, as: .business, in: ctx) }
+                                } label: { Label("Business", systemImage: "briefcase") }
                                     .tint(.business)
                             }
                             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                Button { Store.sort(d, as: .personal, in: ctx) } label: { Label("Personal", systemImage: "person") }
+                                Button {
+                                    EditHistory.shared.perform("Sorted as Personal", [d]) { Store.sort(d, as: .personal, in: ctx) }
+                                } label: { Label("Personal", systemImage: "person") }
                                     .tint(.personal)
-                                Button(role: .destructive) { Store.trash(d, in: ctx) } label: { Label("Trash", systemImage: "trash") }
+                                Button(role: .destructive) {
+                                    EditHistory.shared.perform("Moved to Trash", [d]) { Store.trash(d, in: ctx) }
+                                } label: { Label("Trash", systemImage: "trash") }
                             }
                     }
                 } header: {
@@ -136,6 +234,9 @@ struct DriveRow: View {
     private var detail: String {
         var parts = [drive.startDate.formatted(date: .omitted, time: .shortened), drive.purpose?.name ?? drive.classification.label]
         if let c = drive.client { parts.append(c.name) }
+        if drive.roundTrip { parts.append("Round trip") }
+        let spent = drive.expenseTotals.totalCents
+        if spent > 0 { parts.append("Expenses \(ReportFormat.money(cents: spent))") }
         if drive.autoSorted, !drive.suggestionReason.isEmpty { parts.append("Auto: \(drive.suggestionReason)") }
         return parts.joined(separator: " · ")
     }
@@ -183,7 +284,9 @@ struct SuggestionBar: View {
                 Text(drive.suggestionReason).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer()
-            Button { Store.accept(drive, in: ctx) } label: {
+            Button {
+                EditHistory.shared.perform("Confirmed suggestion", [drive]) { Store.accept(drive, in: ctx) }
+            } label: {
                 Text("Confirm")
                     .font(.caption.weight(.bold))
                     .padding(.horizontal, 12).padding(.vertical, 6)

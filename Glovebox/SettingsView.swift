@@ -72,19 +72,23 @@ struct SettingsView: View {
             Section("Drives") {
                 NavigationLink("Trash (\(trashed.count))") { TrashView() }
                 Button("Load sample drives") { Store.loadSamples(ctx) }
-                Button("Remove sample drives", role: .destructive) { Store.removeSamples(ctx) }
+                Button("Remove sample drives", role: .destructive) { EditHistory.shared.clear(); Store.removeSamples(ctx) }
             }
             .listRowBackground(Color.card)
 
-            Section("Vehicles") {
+            Section {
                 ForEach(vehicles) { v in
-                    HStack {
-                        Text(v.name)
-                        Spacer()
-                        if v.isDefault { Text("Default").font(.caption).foregroundStyle(.secondary) }
+                    NavigationLink { VehicleDetailView(vehicle: v) } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(v.name)
+                                Text(odometerLine(v)).font(.caption)
+                                    .foregroundStyle(hasReadingThisYear(v) ? Color.secondary : Color.personal)
+                            }
+                            Spacer()
+                            if v.isDefault { Text("Default").font(.caption).foregroundStyle(.secondary) }
+                        }
                     }
-                    .contentShape(Rectangle())
-                    .onTapGesture { vehicles.forEach { $0.isDefault = ($0 === v) }; try? ctx.save() }
                 }
                 .onDelete { idx in
                     for i in idx where vehicles.count > 1 { ctx.delete(vehicles[i]) }
@@ -98,6 +102,10 @@ struct SettingsView: View {
                         ctx.insert(Vehicle(name: n)); newVehicle = ""; try? ctx.save()
                     }
                 }
+            } header: {
+                Text("Vehicles")
+            } footer: {
+                Text("Tap a vehicle for its odometer readings (with a photo) and this year's totals. Each drive's vehicle is set in the drive.")
             }
             .listRowBackground(Color.card)
 
@@ -151,6 +159,17 @@ struct SettingsView: View {
         .navigationTitle("Settings")
         .toolbar { EditButton() }
     }
+
+    private func hasReadingThisYear(_ v: Vehicle) -> Bool {
+        let y = Calendar.current.component(.year, from: .now)
+        return v.readings.contains { Calendar.current.component(.year, from: $0.date) == y }
+    }
+
+    private func odometerLine(_ v: Vehicle) -> String {
+        guard let r = v.readings.max(by: { $0.date < $1.date }) else { return "No odometer reading yet" }
+        let base = "Odometer \(OdometerEntry.text(r.reading)) on \(r.date.formatted(date: .abbreviated, time: .omitted))"
+        return hasReadingThisYear(v) ? base : base + " · add this year's"
+    }
 }
 
 struct TrashView: View {
@@ -172,7 +191,10 @@ struct TrashView: View {
                             .tint(.business)
                     }
                     .swipeActions(edge: .trailing) {
-                        Button(role: .destructive) { ctx.delete(d); try? ctx.save(); WidgetSync.refresh(ctx) } label: { Label("Delete", systemImage: "trash") }
+                        Button(role: .destructive) {
+                            EditHistory.shared.clear()
+                            ctx.delete(d); try? ctx.save(); WidgetSync.refresh(ctx)
+                        } label: { Label("Delete", systemImage: "trash") }
                     }
             }
         }

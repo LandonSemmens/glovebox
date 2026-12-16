@@ -21,9 +21,12 @@ struct DriveEditorView: View {
     @State private var client: Client?
     @State private var showPlace = false
     @State private var notes = ""
-    @State private var parkingText = ""
-    @State private var tollsText = ""
+    @State private var roundTrip = false
     @State private var loaded = false
+    @State private var showSplit = false
+    @State private var showMove = false
+    @State private var askJoin = false
+    @State private var nextDrive: Drive?
 
     private var miles: Double? { Double(milesText.replacingOccurrences(of: ",", with: ".")) }
     private var canSave: Bool { (miles ?? 0) > 0 && end >= start }
@@ -36,7 +39,10 @@ struct DriveEditorView: View {
                         Label(suggestionTitle(d), systemImage: "sparkles").font(.subheadline.weight(.semibold))
                         Text(d.suggestionReason).font(.caption).foregroundStyle(.secondary)
                     }
-                    Button("Confirm") { Store.accept(d, in: ctx); dismiss() }
+                    Button("Confirm") {
+                        EditHistory.shared.perform("Confirmed suggestion", [d]) { Store.accept(d, in: ctx) }
+                        dismiss()
+                    }
                 } header: { Text("Suggested") }
             } else if let d = drive, d.autoSorted, !d.suggestionReason.isEmpty {
                 Section {
@@ -70,6 +76,14 @@ struct DriveEditorView: View {
                     Spacer()
                     TextField("0.0", text: $milesText).keyboardType(.decimalPad).multilineTextAlignment(.trailing)
                 }
+                Toggle("Round trip", isOn: Binding(get: { roundTrip }, set: { on in
+                    if let m = miles { milesText = Fmt.miles(RoundTrip.miles(m, was: roundTrip, now: on)) }
+                    roundTrip = on
+                }))
+                if roundTrip {
+                    Text("Return leg included: \(Fmt.miles((miles ?? 0) / 2)) mi each way. Reports show \"\(RoundTrip.label(endName))\".")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             }
             Section("Purpose") {
                 Picker("Type", selection: $classification) {
@@ -97,15 +111,42 @@ struct DriveEditorView: View {
                 }
                 PickContactButton(title: "Pick from Contacts") { name in client = Store.client(named: name, in: ctx) }
             }
-            Section("Extras") {
-                HStack { Text("Parking $"); TextField("0", text: $parkingText).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
-                HStack { Text("Tolls $"); TextField("0", text: $tollsText).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
+            if let drive {
+                DriveExpensesSection(drive: drive)
+            } else {
+                Section("Expenses") {
+                    Text("Save the drive first, then add parking, tolls or gas with a receipt photo.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            Section("Notes") {
                 TextField("Notes", text: $notes, axis: .vertical)
             }
             if let drive {
                 Section {
+                    Button { showSplit = true } label: { Label("Split at a stop", systemImage: "scissors") }
+                        .disabled(!DriveEdits.canSplit(drive))
+                    if let next = nextDrive {
+                        Button { askJoin = true } label: {
+                            Label("Join with next drive (\(next.startDate.formatted(date: .abbreviated, time: .shortened)), \(Fmt.miles(next.miles)) mi)",
+                                  systemImage: "link")
+                        }
+                    }
+                    Button { showMove = true } label: { Label("Move start or end on the map", systemImage: "mappin.and.ellipse") }
+                        .disabled(!DriveEdits.canMove(drive))
+                } header: {
+                    Text("Fix this drive")
+                } footer: {
+                    if !DriveEdits.canSplit(drive) {
+                        Text(drive.roundTrip ? "Turn off Round trip to split this drive." : "Split and map editing need a recorded route; this drive was added by hand.")
+                    } else {
+                        Text("To join several drives, tap Select in the drive list. Undo any of these with the Undo button, the banner, or a shake.")
+                    }
+                }
+                Section {
                     Button("Move to Trash", role: .destructive) {
-                        Store.trash(drive, in: ctx); dismiss()
+                        EditHistory.shared.perform("Moved to Trash", [drive]) { Store.trash(drive, in: ctx) }
+                        dismiss()
                     }
                 }
             }
@@ -120,6 +161,21 @@ struct DriveEditorView: View {
             ToolbarItem(placement: .confirmationAction) { Button("Save") { save() }.disabled(!canSave) }
         }
         .onAppear(perform: load)
+        .sheet(isPresented: $showSplit) {
+            if let drive { NavigationStack { SplitDriveView(drive: drive) { dismiss() } } }
+        }
+        .sheet(isPresented: $showMove) {
+            if let drive { NavigationStack { MoveEndpointView(drive: drive) { dismiss() } } }
+        }
+        .confirmationDialog("Join these two drives?", isPresented: $askJoin, titleVisibility: .visible) {
+            Button("Join") {
+                if let drive, let next = nextDrive { DriveEdits.join([drive, next], ctx) }
+                dismiss()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("They become one drive from \(startName.isEmpty ? "the start" : startName) to \(nextDrive?.endName.isEmpty == false ? nextDrive!.endName : "the end"), with their miles added up.")
+        }
         .sheet(isPresented: $showPlace) {
             if let c = drive?.route?.coordinates, c.count >= 4 {
                 NavigationStack {
@@ -146,8 +202,8 @@ struct DriveEditorView: View {
             milesText = Fmt.miles(d.miles)
             classification = d.classification
             purpose = d.purpose; vehicle = d.vehicle; client = d.client; notes = d.notes
-            parkingText = d.parking == 0 ? "" : String(d.parking)
-            tollsText = d.tolls == 0 ? "" : String(d.tolls)
+            roundTrip = d.roundTrip
+            nextDrive = DriveEdits.next(after: d, ctx)
         } else {
             vehicle = vehicles.first { $0.isDefault } ?? vehicles.first
         }
@@ -155,6 +211,7 @@ struct DriveEditorView: View {
 
     private func save() {
         let target = drive ?? Drive(startDate: start, endDate: end, startName: startName, endName: endName, miles: miles ?? 0)
+        let undo = drive.map { UndoEntry.before([$0]) }
         target.startDate = start; target.endDate = end
         target.startName = startName; target.endName = endName
         target.miles = miles ?? 0
@@ -164,14 +221,14 @@ struct DriveEditorView: View {
         target.purpose = classification == .unsorted ? nil : purpose
         target.vehicle = vehicle
         target.notes = notes
-        target.parking = Double(parkingText.replacingOccurrences(of: ",", with: ".")) ?? 0
-        target.tolls = Double(tollsText.replacingOccurrences(of: ",", with: ".")) ?? 0
+        target.roundTrip = roundTrip
         if drive == nil { target.isManual = true; ctx.insert(target) }
         if classification != .unsorted && target.purpose == nil {
             Store.sort(target, as: classification, in: ctx)
         }
         try? ctx.save()
         WidgetSync.refresh(ctx)
+        if let undo { EditHistory.shared.push("Edited drive", undo) }
         if drive == nil, classification == .unsorted { Task { await DriveSorter.run(target, ctx) } }
         dismiss()
     }

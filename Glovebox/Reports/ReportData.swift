@@ -4,10 +4,11 @@ import SwiftData
 extension Drive {
     /// The slice of a drive that reports and summaries use (pure logic lives in GloveboxCore).
     var logDrive: LogDrive {
-        LogDrive(startDate: startDate, endDate: endDate, startName: startName, endName: endName,
-                 miles: miles, kind: LogKind(raw: classificationRaw), purpose: purpose?.name ?? "",
-                 client: client?.name ?? "", vehicle: vehicle?.name ?? "", notes: notes,
-                 parking: parking, tolls: tolls)
+        let e = expenseTotals.dollars
+        return LogDrive(startDate: startDate, endDate: endDate, startName: startName, endName: endName,
+                        miles: miles, kind: LogKind(raw: classificationRaw), purpose: purpose?.name ?? "",
+                        client: client?.name ?? "", vehicle: vehicle?.name ?? "", notes: notes,
+                        parking: e.parking, tolls: e.tolls, gas: e.gas, otherExpenses: e.other, roundTrip: roundTrip)
     }
 }
 
@@ -22,7 +23,14 @@ enum ReportData {
     }
 
     static func build(_ range: ReportRange, scope: ReportScope, _ ctx: ModelContext) -> MileageReport {
-        MileageReport.build(drives: drives(in: range, ctx), range: range, scope: scope)
+        MileageReport.build(drives: drives(in: range, ctx), range: range, scope: scope, odometers: odometers(ctx))
+    }
+
+    static func odometers(_ ctx: ModelContext) -> [OdometerEntry] {
+        ((try? ctx.fetch(FetchDescriptor<OdometerReading>())) ?? []).compactMap { r in
+            guard let v = r.vehicle else { return nil }
+            return OdometerEntry(vehicle: v.name, date: r.date, reading: r.reading)
+        }
     }
 }
 

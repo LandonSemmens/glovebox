@@ -9,7 +9,8 @@ enum DriveSaver {
     static func save(_ trip: FinishedTrip, in ctx: ModelContext) -> Drive {
         let drive = Drive(startDate: trip.start, endDate: trip.end, startName: "", endName: "",
                           miles: Geo.miles(fromMeters: trip.meters))
-        drive.route = Route(coordinates: Geo.flatten(Geo.simplify(trip.points, tolerance: 6)))
+        let kept = Geo.simplify(trip.points, tolerance: 6)
+        drive.route = Route(coordinates: Geo.flatten(kept), times: Track.times(kept))
         let vehicles = (try? ctx.fetch(FetchDescriptor<Vehicle>())) ?? []
         drive.vehicle = vehicles.first { $0.isDefault } ?? vehicles.first
         ctx.insert(drive)
