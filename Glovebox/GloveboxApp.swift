@@ -1,38 +1,41 @@
 import SwiftUI
-import WidgetKit
+import SwiftData
 
 @main
 struct GloveboxApp: App {
+    let container: ModelContainer = {
+        let schema = Schema([Drive.self, Vehicle.self, Purpose.self, Place.self, Client.self, Route.self, Expense.self])
+        do { return try ModelContainer(for: schema) }
+        catch { fatalError("Could not open the drive database: \(error)") }
+    }()
+
     var body: some Scene {
-        WindowGroup { ContentView() }
+        WindowGroup {
+            RootView()
+                .preferredColorScheme(.dark)
+                .tint(.businessBright)
+                .task { Store.bootstrap(container.mainContext) }
+        }
+        .modelContainer(container)
     }
 }
 
-struct ContentView: View {
-    @State private var counter = AppGroup.counter
+struct RootView: View {
+    @Query(filter: #Predicate<Drive> { $0.deletedAt == nil && $0.classificationRaw == "unsorted" })
+    private var unsorted: [Drive]
 
     var body: some View {
-        VStack(spacing: 24) {
-            Text("Glovebox").font(.largeTitle.bold())
-            Text("\(counter)").font(.system(size: 80, weight: .bold, design: .rounded))
-            Button("Add 1") {
-                AppGroup.counter += 1
-                counter = AppGroup.counter
-                WidgetCenter.shared.reloadAllTimelines()
+        TabView {
+            Tab("To sort", systemImage: "arrow.left.arrow.right") {
+                NavigationStack { DriveListView(mode: .toSort) }
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Bundle id: \(Bundle.main.bundleIdentifier ?? "nil")")
-                Text("App Group id: \(AppGroup.id)")
-                Text("Container folder: \(AppGroup.isAvailable ? "found" : "missing")")
+            .badge(unsorted.count)
+            Tab("All drives", systemImage: "car") {
+                NavigationStack { DriveListView(mode: .all) }
             }
-            .font(.footnote.monospaced())
-            .padding()
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
+            Tab("Settings", systemImage: "gearshape") {
+                NavigationStack { SettingsView() }
+            }
         }
-        .padding()
     }
 }

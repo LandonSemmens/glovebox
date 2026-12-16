@@ -1,0 +1,127 @@
+import SwiftUI
+import SwiftData
+import WidgetKit
+
+struct SettingsView: View {
+    @Environment(\.modelContext) private var ctx
+    @Query(sort: \Vehicle.name) private var vehicles: [Vehicle]
+    @Query(sort: \Purpose.sortOrder) private var purposes: [Purpose]
+    @Query(filter: #Predicate<Drive> { $0.deletedAt != nil }) private var trashed: [Drive]
+    @State private var counter = AppGroup.counter
+    @State private var newVehicle = ""
+    @State private var newPurpose = ""
+    @State private var newPurposeType: Classification = .business
+
+    var body: some View {
+        List {
+            Section("Drives") {
+                NavigationLink("Trash (\(trashed.count))") { TrashView() }
+                Button("Load sample drives") { Store.loadSamples(ctx) }
+                Button("Remove sample drives", role: .destructive) { Store.removeSamples(ctx) }
+            }
+            .listRowBackground(Color.card)
+
+            Section("Vehicles") {
+                ForEach(vehicles) { v in
+                    HStack {
+                        Text(v.name)
+                        Spacer()
+                        if v.isDefault { Text("Default").font(.caption).foregroundStyle(.secondary) }
+                    }
+                    .contentShape(Rectangle())
+                    .onTapGesture { vehicles.forEach { $0.isDefault = ($0 === v) }; try? ctx.save() }
+                }
+                .onDelete { idx in
+                    for i in idx where vehicles.count > 1 { ctx.delete(vehicles[i]) }
+                    try? ctx.save()
+                }
+                HStack {
+                    TextField("Add vehicle", text: $newVehicle)
+                    Button("Add") {
+                        let n = newVehicle.trimmingCharacters(in: .whitespaces)
+                        guard !n.isEmpty else { return }
+                        ctx.insert(Vehicle(name: n)); newVehicle = ""; try? ctx.save()
+                    }
+                }
+            }
+            .listRowBackground(Color.card)
+
+            Section("Purposes") {
+                ForEach(purposes) { p in
+                    HStack {
+                        Circle().fill(p.classification.color).frame(width: 8, height: 8)
+                        Text(p.name)
+                    }
+                }
+                .onDelete { idx in
+                    for i in idx where !purposes[i].isBuiltIn { ctx.delete(purposes[i]) }
+                    try? ctx.save()
+                }
+                Picker("New purpose is", selection: $newPurposeType) {
+                    Text("Business").tag(Classification.business)
+                    Text("Personal").tag(Classification.personal)
+                }
+                HStack {
+                    TextField("Add purpose", text: $newPurpose)
+                    Button("Add") {
+                        let n = newPurpose.trimmingCharacters(in: .whitespaces)
+                        guard !n.isEmpty else { return }
+                        ctx.insert(Purpose(name: n, classification: newPurposeType, sortOrder: purposes.count))
+                        newPurpose = ""; try? ctx.save()
+                    }
+                }
+            }
+            .listRowBackground(Color.card)
+
+            Section("Diagnostics (Phase 0 widget test)") {
+                HStack {
+                    Text("Counter: \(counter)")
+                    Spacer()
+                    Button("Add 1") {
+                        AppGroup.counter += 1
+                        counter = AppGroup.counter
+                        WidgetCenter.shared.reloadAllTimelines()
+                    }
+                }
+                Group {
+                    Text("Bundle id: \(Bundle.main.bundleIdentifier ?? "nil")")
+                    Text("App Group id: \(AppGroup.id)")
+                    Text("Container folder: \(AppGroup.isAvailable ? "found" : "missing")")
+                }
+                .font(.footnote.monospaced())
+            }
+            .listRowBackground(Color.card)
+        }
+        .asphalt()
+        .navigationTitle("Settings")
+        .toolbar { EditButton() }
+    }
+}
+
+struct TrashView: View {
+    @Environment(\.modelContext) private var ctx
+    @Query(filter: #Predicate<Drive> { $0.deletedAt != nil }, sort: \Drive.deletedAt, order: .reverse)
+    private var trashed: [Drive]
+
+    var body: some View {
+        List {
+            if trashed.isEmpty {
+                Text("Trash is empty. Deleted drives stay here for 30 days.").foregroundStyle(.secondary)
+                    .listRowBackground(Color.card)
+            }
+            ForEach(trashed) { d in
+                DriveRow(drive: d)
+                    .listRowBackground(Color.card)
+                    .swipeActions(edge: .leading) {
+                        Button { d.deletedAt = nil; try? ctx.save() } label: { Label("Restore", systemImage: "arrow.uturn.backward") }
+                            .tint(.business)
+                    }
+                    .swipeActions(edge: .trailing) {
+                        Button(role: .destructive) { ctx.delete(d); try? ctx.save() } label: { Label("Delete", systemImage: "trash") }
+                    }
+            }
+        }
+        .asphalt()
+        .navigationTitle("Trash")
+    }
+}

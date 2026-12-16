@@ -1,0 +1,122 @@
+import SwiftUI
+import SwiftData
+
+/// Add a drive (drive == nil) or edit an existing one.
+struct DriveEditorView: View {
+    let drive: Drive?
+    @Environment(\.modelContext) private var ctx
+    @Environment(\.dismiss) private var dismiss
+    @Query(sort: \Vehicle.name) private var vehicles: [Vehicle]
+    @Query(sort: \Purpose.sortOrder) private var purposes: [Purpose]
+
+    @State private var start = Date().addingTimeInterval(-1800)
+    @State private var end = Date()
+    @State private var startName = ""
+    @State private var endName = ""
+    @State private var milesText = ""
+    @State private var classification: Classification = .unsorted
+    @State private var purpose: Purpose?
+    @State private var vehicle: Vehicle?
+    @State private var notes = ""
+    @State private var parkingText = ""
+    @State private var tollsText = ""
+    @State private var loaded = false
+
+    private var miles: Double? { Double(milesText.replacingOccurrences(of: ",", with: ".")) }
+    private var canSave: Bool { (miles ?? 0) > 0 && end >= start }
+
+    var body: some View {
+        Form {
+            Section("When") {
+                DatePicker("Start", selection: $start)
+                DatePicker("End", selection: $end)
+                if end < start { Text("End must be after start.").font(.caption).foregroundStyle(.red) }
+            }
+            Section("Where") {
+                TextField("From", text: $startName)
+                TextField("To", text: $endName)
+                HStack {
+                    Text("Miles")
+                    Spacer()
+                    TextField("0.0", text: $milesText).keyboardType(.decimalPad).multilineTextAlignment(.trailing)
+                }
+            }
+            Section("Purpose") {
+                Picker("Type", selection: $classification) {
+                    ForEach(Classification.allCases) { Text($0.label).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .onChange(of: classification) { _, c in
+                    if purpose?.classification != c { purpose = nil }
+                }
+                if classification != .unsorted {
+                    Picker("Purpose", selection: $purpose) {
+                        Text("None").tag(Purpose?.none)
+                        ForEach(purposes.filter { $0.classification == classification }) { Text($0.name).tag(Purpose?.some($0)) }
+                    }
+                }
+                Picker("Vehicle", selection: $vehicle) {
+                    Text("None").tag(Vehicle?.none)
+                    ForEach(vehicles) { Text($0.name).tag(Vehicle?.some($0)) }
+                }
+            }
+            Section("Extras") {
+                HStack { Text("Parking $"); TextField("0", text: $parkingText).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
+                HStack { Text("Tolls $"); TextField("0", text: $tollsText).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
+                TextField("Notes", text: $notes, axis: .vertical)
+            }
+            if let drive {
+                Section {
+                    Button("Move to Trash", role: .destructive) {
+                        Store.trash(drive, in: ctx); dismiss()
+                    }
+                }
+            }
+        }
+        .asphalt()
+        .navigationTitle(drive == nil ? "Add a drive" : "Drive")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if drive == nil {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            }
+            ToolbarItem(placement: .confirmationAction) { Button("Save") { save() }.disabled(!canSave) }
+        }
+        .onAppear(perform: load)
+    }
+
+    private func load() {
+        guard !loaded else { return }
+        loaded = true
+        if let d = drive {
+            start = d.startDate; end = d.endDate
+            startName = d.startName; endName = d.endName
+            milesText = Fmt.miles(d.miles)
+            classification = d.classification
+            purpose = d.purpose; vehicle = d.vehicle; notes = d.notes
+            parkingText = d.parking == 0 ? "" : String(d.parking)
+            tollsText = d.tolls == 0 ? "" : String(d.tolls)
+        } else {
+            vehicle = vehicles.first { $0.isDefault } ?? vehicles.first
+        }
+    }
+
+    private func save() {
+        let target = drive ?? Drive(startDate: start, endDate: end, startName: startName, endName: endName, miles: miles ?? 0)
+        target.startDate = start; target.endDate = end
+        target.startName = startName; target.endName = endName
+        target.miles = miles ?? 0
+        target.classification = classification
+        target.purpose = classification == .unsorted ? nil : purpose
+        target.vehicle = vehicle
+        target.notes = notes
+        target.parking = Double(parkingText.replacingOccurrences(of: ",", with: ".")) ?? 0
+        target.tolls = Double(tollsText.replacingOccurrences(of: ",", with: ".")) ?? 0
+        if drive == nil { target.isManual = true; ctx.insert(target) }
+        if classification != .unsorted && target.purpose == nil {
+            Store.sort(target, as: classification, in: ctx)
+        }
+        try? ctx.save()
+        dismiss()
+    }
+}
