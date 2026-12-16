@@ -219,6 +219,8 @@ struct MileageReport: Equatable {
     var rows: [ReportRow]
     var totals: ReportTotals
     var months: [MonthSubtotal]
+    /// Per-client drives, miles and value (empty when no drive in the report has a client).
+    var clients: [ClientSubtotal] = []
     /// Unsorted drives in the range that a business-only report leaves out.
     var leftOutUnsorted: Int
     var generatedAt: Date
@@ -272,6 +274,7 @@ struct MileageReport: Equatable {
 
         return MileageReport(range: range, scope: scope, rows: rows, totals: totals,
                              months: byMonth.keys.sorted().compactMap { byMonth[$0] },
+                             clients: ClientTotals.build(rows: rows),
                              leftOutUnsorted: leftOut, generatedAt: generatedAt)
     }
 }
@@ -388,6 +391,14 @@ enum ReportCSV {
         let total = ["Total", "", "", "", "", t.drives == 1 ? "1 drive" : "\(t.drives) drives", "", "", miles(t.milesTenths), "", dollars(t.valueCents),
                      t.parkingCents == 0 ? "" : dollars(t.parkingCents), t.tollsCents == 0 ? "" : dollars(t.tollsCents), ""]
         lines.append(total.map(CSV.escape).joined(separator: ","))
+        if !report.clients.isEmpty {
+            // Per-client mileage: a blank line, then its own small table under the log.
+            lines.append("")
+            lines.append(["By client", "Drives", "Miles", "Value ($)"].map(CSV.escape).joined(separator: ","))
+            for c in report.clients {
+                lines.append([CSV.text(c.name), String(c.drives), miles(c.milesTenths), dollars(c.valueCents)].joined(separator: ","))
+            }
+        }
         return lines.joined(separator: CSV.newline) + CSV.newline
     }
 

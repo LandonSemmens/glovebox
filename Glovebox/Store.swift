@@ -30,12 +30,44 @@ enum Store {
 
     /// Sets business/personal and the matching default purpose ("Business" / "Personal").
     static func sort(_ drive: Drive, as c: Classification, in ctx: ModelContext) {
+        drive.clearSuggestion()
         drive.classification = c
         let name = c == .business ? "Business" : "Personal"
         let all = (try? ctx.fetch(FetchDescriptor<Purpose>())) ?? []
         if drive.purpose == nil || drive.purpose?.classification != c {
             drive.purpose = all.first { $0.name == name && $0.isBuiltIn }
         }
+        try? ctx.save()
+        WidgetSync.refresh(ctx)
+    }
+
+    /// The client with this name, made if it is new.
+    static func client(named name: String, in ctx: ModelContext) -> Client? {
+        let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !n.isEmpty else { return nil }
+        let all = (try? ctx.fetch(FetchDescriptor<Client>())) ?? []
+        if let c = all.first(where: { $0.name.caseInsensitiveCompare(n) == .orderedSame }) { return c }
+        let c = Client(name: n)
+        ctx.insert(c)
+        return c
+    }
+
+    /// Sorts a drive as business or personal with a named purpose and client (used by suggestions).
+    /// A purpose name that no longer exists falls back to the plain Business / Personal purpose.
+    static func apply(_ drive: Drive, kind c: Classification, purposeName: String, clientName: String, in ctx: ModelContext) {
+        let all = (try? ctx.fetch(FetchDescriptor<Purpose>())) ?? []
+        let plain = c == .business ? "Business" : "Personal"
+        drive.classification = c
+        drive.purpose = all.first { $0.name == purposeName && $0.classification == c }
+            ?? all.first { $0.name == plain && $0.isBuiltIn }
+        if !clientName.isEmpty, let client = client(named: clientName, in: ctx) { drive.client = client }
+    }
+
+    /// One tap on a suggestion: apply it and forget the proposal.
+    static func accept(_ drive: Drive, in ctx: ModelContext) {
+        guard drive.hasSuggestion, let kind = Classification(rawValue: drive.suggestedClassificationRaw), kind != .unsorted else { return }
+        apply(drive, kind: kind, purposeName: drive.suggestedPurposeName, clientName: drive.suggestedClientName, in: ctx)
+        drive.clearSuggestion()
         try? ctx.save()
         WidgetSync.refresh(ctx)
     }

@@ -8,6 +8,7 @@ struct DriveEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \Vehicle.name) private var vehicles: [Vehicle]
     @Query(sort: \Purpose.sortOrder) private var purposes: [Purpose]
+    @Query(sort: \Client.name) private var clients: [Client]
 
     @State private var start = Date().addingTimeInterval(-1800)
     @State private var end = Date()
@@ -17,6 +18,8 @@ struct DriveEditorView: View {
     @State private var classification: Classification = .unsorted
     @State private var purpose: Purpose?
     @State private var vehicle: Vehicle?
+    @State private var client: Client?
+    @State private var showPlace = false
     @State private var notes = ""
     @State private var parkingText = ""
     @State private var tollsText = ""
@@ -27,6 +30,20 @@ struct DriveEditorView: View {
 
     var body: some View {
         Form {
+            if let d = drive, d.hasSuggestion {
+                Section {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Label(suggestionTitle(d), systemImage: "sparkles").font(.subheadline.weight(.semibold))
+                        Text(d.suggestionReason).font(.caption).foregroundStyle(.secondary)
+                    }
+                    Button("Confirm") { Store.accept(d, in: ctx); dismiss() }
+                } header: { Text("Suggested") }
+            } else if let d = drive, d.autoSorted, !d.suggestionReason.isEmpty {
+                Section {
+                    Text("Sorted automatically: \(d.suggestionReason). Change it below if it is wrong.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
             if let c = drive?.route?.coordinates, c.count >= 4 {
                 Section {
                     RouteMapView(coordinates: c, height: 200)
@@ -41,6 +58,13 @@ struct DriveEditorView: View {
             Section("Where") {
                 TextField("From", text: $startName)
                 TextField("To", text: $endName)
+                if let c = drive?.route?.coordinates, c.count >= 4 {
+                    if let p = drive?.endPlace {
+                        Label("Ended at your place \"\(p.name)\"", systemImage: "mappin.circle.fill").font(.caption).foregroundStyle(.secondary)
+                    } else {
+                        Button { showPlace = true } label: { Label("Name where this drive ended", systemImage: "mappin.and.ellipse") }
+                    }
+                }
                 HStack {
                     Text("Miles")
                     Spacer()
@@ -66,6 +90,13 @@ struct DriveEditorView: View {
                     ForEach(vehicles) { Text($0.name).tag(Vehicle?.some($0)) }
                 }
             }
+            Section("Client") {
+                Picker("Client", selection: $client) {
+                    Text("None").tag(Client?.none)
+                    ForEach(clients) { Text($0.name).tag(Client?.some($0)) }
+                }
+                PickContactButton(title: "Pick from Contacts") { name in client = Store.client(named: name, in: ctx) }
+            }
             Section("Extras") {
                 HStack { Text("Parking $"); TextField("0", text: $parkingText).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
                 HStack { Text("Tolls $"); TextField("0", text: $tollsText).keyboardType(.decimalPad).multilineTextAlignment(.trailing) }
@@ -89,6 +120,21 @@ struct DriveEditorView: View {
             ToolbarItem(placement: .confirmationAction) { Button("Save") { save() }.disabled(!canSave) }
         }
         .onAppear(perform: load)
+        .sheet(isPresented: $showPlace) {
+            if let c = drive?.route?.coordinates, c.count >= 4 {
+                NavigationStack {
+                    PlaceEditorView(place: nil, prefill: PlacePrefill(name: "", address: endName, lat: c[c.count - 2], lon: c[c.count - 1]))
+                }
+            }
+        }
+    }
+
+    private func suggestionTitle(_ d: Drive) -> String {
+        let kind = Classification(rawValue: d.suggestedClassificationRaw) ?? .business
+        var t = kind.label
+        if !d.suggestedPurposeName.isEmpty, d.suggestedPurposeName != kind.label { t += ": \(d.suggestedPurposeName)" }
+        if !d.suggestedClientName.isEmpty { t += " · \(d.suggestedClientName)" }
+        return t
     }
 
     private func load() {
@@ -99,7 +145,7 @@ struct DriveEditorView: View {
             startName = d.startName; endName = d.endName
             milesText = Fmt.miles(d.miles)
             classification = d.classification
-            purpose = d.purpose; vehicle = d.vehicle; notes = d.notes
+            purpose = d.purpose; vehicle = d.vehicle; client = d.client; notes = d.notes
             parkingText = d.parking == 0 ? "" : String(d.parking)
             tollsText = d.tolls == 0 ? "" : String(d.tolls)
         } else {
@@ -112,7 +158,9 @@ struct DriveEditorView: View {
         target.startDate = start; target.endDate = end
         target.startName = startName; target.endName = endName
         target.miles = miles ?? 0
+        if target.classification != classification { target.clearSuggestion() }
         target.classification = classification
+        target.client = client
         target.purpose = classification == .unsorted ? nil : purpose
         target.vehicle = vehicle
         target.notes = notes
@@ -124,6 +172,7 @@ struct DriveEditorView: View {
         }
         try? ctx.save()
         WidgetSync.refresh(ctx)
+        if drive == nil, classification == .unsorted { Task { await DriveSorter.run(target, ctx) } }
         dismiss()
     }
 }

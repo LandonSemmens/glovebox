@@ -55,11 +55,22 @@ final class Place {
     var address: String = ""
     var latitude: Double = 0
     var longitude: Double = 0
-    init(name: String, address: String = "", latitude: Double = 0, longitude: Double = 0) {
+    /// How far from the point still counts as being there, in meters.
+    var radius: Double = 150
+    /// Default for drives that end here (or start here): Business, Personal, or Unsorted for none.
+    var classificationRaw: String = Classification.unsorted.rawValue
+    var purposeName: String = ""
+    var clientName: String = ""
+    var classification: Classification {
+        get { Classification(rawValue: classificationRaw) ?? .unsorted }
+        set { classificationRaw = newValue.rawValue }
+    }
+    init(name: String, address: String = "", latitude: Double = 0, longitude: Double = 0, radius: Double = 150) {
         self.name = name
         self.address = address
         self.latitude = latitude
         self.longitude = longitude
+        self.radius = radius
     }
 }
 
@@ -110,6 +121,15 @@ final class Drive {
     var isSample: Bool = false
     var deletedAt: Date?
 
+    /// Phase 6 suggestion. While the drive is Unsorted these hold what the rules propose;
+    /// one tap on Confirm applies them. `autoSorted` marks a drive the rules sorted on their own.
+    var suggestedClassificationRaw: String = ""
+    var suggestedPurposeName: String = ""
+    var suggestedClientName: String = ""
+    var suggestionReason: String = ""
+    var suggestionConfidence: Double = 0
+    var autoSorted: Bool = false
+
     var purpose: Purpose?
     var vehicle: Vehicle?
     var client: Client?
@@ -121,6 +141,18 @@ final class Drive {
     var classification: Classification {
         get { Classification(rawValue: classificationRaw) ?? .unsorted }
         set { classificationRaw = newValue.rawValue }
+    }
+
+    /// A proposal is waiting for a tap.
+    var hasSuggestion: Bool { classification == .unsorted && !suggestedClassificationRaw.isEmpty }
+
+    func clearSuggestion() {
+        suggestedClassificationRaw = ""
+        suggestedPurposeName = ""
+        suggestedClientName = ""
+        suggestionReason = ""
+        suggestionConfidence = 0
+        autoSorted = false
     }
 
     var value: Double { classification == .business ? miles * MileageRates.rate(on: startDate) : 0 }

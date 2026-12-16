@@ -83,8 +83,10 @@ enum ReportPDF {
         let firstTableTop: CGFloat = 176
         let laterTableTop: CGFloat = 52
         let showMonths = report.months.count > 1 && report.months.count <= 24
+        let clientLines = min(report.clients.count, 30)
         let tailHeight: CGFloat = 24 + 10 + (report.leftOutUnsorted > 0 ? 16 : 0)
-            + (showMonths ? 20 + 13 * CGFloat(report.months.count) : 0) + 22
+            + (showMonths ? 20 + 13 * CGFloat(report.months.count) : 0)
+            + (clientLines > 0 ? 24 + 13 * CGFloat(clientLines) : 0) + 22
 
         // Which rows go on which page, and where the totals end up.
         var pages: [[Int]] = [[]]
@@ -236,6 +238,16 @@ enum ReportPDF {
             y += 14
             for m in report.months {
                 let line = "\(m.month.name): \(m.drives) drive\(m.drives == 1 ? "" : "s"), \(ReportFormat.miles(tenths: m.milesTenths)) mi, \(ReportFormat.money(cents: m.valueCents))"
+                text(line, at: CGPoint(x: margin, y: y), width: contentWidth, font: .systemFont(ofSize: 9))
+                y += 13
+            }
+        }
+        if !report.clients.isEmpty {
+            y += 8
+            text("BY CLIENT", at: CGPoint(x: margin, y: y), width: 200, font: .systemFont(ofSize: 7, weight: .semibold), color: grey)
+            y += 14
+            for c in report.clients.prefix(30) {
+                let line = "\(c.name): \(c.drives) drive\(c.drives == 1 ? "" : "s"), \(ReportFormat.miles(tenths: c.milesTenths)) mi, \(ReportFormat.money(cents: c.valueCents))"
                 text(line, at: CGPoint(x: margin, y: y), width: contentWidth, font: .systemFont(ofSize: 9))
                 y += 13
             }

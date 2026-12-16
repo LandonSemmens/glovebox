@@ -66,7 +66,10 @@ struct RootView: View {
             case .active:
                 DriveTracker.shared.appBecameActive()
                 WidgetSync.refresh(ctx)
-                Task { await DriveSaver.fillMissingNames(ctx) }
+                Task {
+                    await DriveSaver.fillMissingNames(ctx)
+                    await DriveSorter.runPending(ctx)
+                }
                 ReportAutoSaver.runIfDue(ctx)
             case .background:
                 DriveTracker.shared.appDidEnterBackground()

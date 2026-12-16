@@ -28,6 +28,8 @@ struct DriveListView: View {
         drives.filter { mode == .toSort ? $0.classification == .unsorted : filter.matches($0) }
     }
 
+    private var suggested: [Drive] { shown.filter { $0.hasSuggestion } }
+
     private var days: [(day: Date, drives: [Drive])] {
         let cal = Calendar.current
         let grouped = Dictionary(grouping: shown) { cal.startOfDay(for: $0.startDate) }
@@ -43,6 +45,14 @@ struct DriveListView: View {
         .background(Color.asphalt)
         .navigationTitle(mode == .toSort ? "To sort" : "All drives")
         .toolbar {
+            if mode == .toSort, !suggested.isEmpty {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Confirm all (\(suggested.count))") {
+                        for d in suggested { Store.accept(d, in: ctx) }
+                    }
+                    .accessibilityLabel("Confirm all \(suggested.count) suggestions")
+                }
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button { showAdd = true } label: { Image(systemName: "plus") }
                     .accessibilityLabel("Add a drive")
@@ -89,6 +99,10 @@ struct DriveListView: View {
                         NavigationLink { DriveEditorView(drive: d) } label: { DriveRow(drive: d) }
                             .listRowBackground(Color.card)
                             .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                                if d.hasSuggestion {
+                                    Button { Store.accept(d, in: ctx) } label: { Label("Confirm", systemImage: "checkmark") }
+                                        .tint((Classification(rawValue: d.suggestedClassificationRaw) ?? .business).color)
+                                }
                                 Button { Store.sort(d, as: .business, in: ctx) } label: { Label("Business", systemImage: "briefcase") }
                                     .tint(.business)
                             }
@@ -115,7 +129,15 @@ struct DriveRow: View {
                 RouteMapView(coordinates: c, height: 110)
             }
             summary
+            if drive.hasSuggestion { SuggestionBar(drive: drive) }
         }
+    }
+
+    private var detail: String {
+        var parts = [drive.startDate.formatted(date: .omitted, time: .shortened), drive.purpose?.name ?? drive.classification.label]
+        if let c = drive.client { parts.append(c.name) }
+        if drive.autoSorted, !drive.suggestionReason.isEmpty { parts.append("Auto: \(drive.suggestionReason)") }
+        return parts.joined(separator: " · ")
     }
 
     private var summary: some View {
@@ -124,8 +146,8 @@ struct DriveRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text("\(drive.startName.isEmpty ? "Start" : drive.startName) → \(drive.endName.isEmpty ? "End" : drive.endName)")
                     .font(.subheadline.weight(.semibold)).lineLimit(1)
-                Text("\(drive.startDate.formatted(date: .omitted, time: .shortened)) · \(drive.purpose?.name ?? drive.classification.label)")
-                    .font(.caption).foregroundStyle(.secondary)
+                Text(detail)
+                    .font(.caption).foregroundStyle(.secondary).lineLimit(2)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
@@ -136,5 +158,42 @@ struct DriveRow: View {
             }
         }
         .padding(.vertical, 4)
+    }
+}
+
+/// What the rules propose for an unsorted drive, and why. One tap on Confirm applies it.
+struct SuggestionBar: View {
+    let drive: Drive
+    @Environment(\.modelContext) private var ctx
+
+    private var kind: Classification { Classification(rawValue: drive.suggestedClassificationRaw) ?? .business }
+
+    private var title: String {
+        var t = kind.label
+        if !drive.suggestedPurposeName.isEmpty, drive.suggestedPurposeName != kind.label { t += ": \(drive.suggestedPurposeName)" }
+        if !drive.suggestedClientName.isEmpty { t += " · \(drive.suggestedClientName)" }
+        return t
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "sparkles").foregroundStyle(kind.color)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(.caption.weight(.semibold)).lineLimit(1)
+                Text(drive.suggestionReason).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+            }
+            Spacer()
+            Button { Store.accept(drive, in: ctx) } label: {
+                Text("Confirm")
+                    .font(.caption.weight(.bold))
+                    .padding(.horizontal, 12).padding(.vertical, 6)
+                    .background(kind.color, in: Capsule())
+                    .foregroundStyle(Color.asphalt)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("Confirm \(title), \(drive.suggestionReason)")
+        }
+        .padding(8)
+        .background(Color.asphalt.opacity(0.6), in: RoundedRectangle(cornerRadius: 10))
     }
 }

@@ -15,13 +15,20 @@ enum DriveSaver {
         ctx.insert(drive)
         try? ctx.save()
         WidgetSync.refresh(ctx)
-        Task { await nameEnds(drive) }
+        Task {
+            await nameEnds(drive)
+            await DriveSorter.run(drive, ctx)
+        }
         return drive
     }
 
     @MainActor
     static func nameEnds(_ drive: Drive) async {
         guard let c = drive.route?.coordinates, c.count >= 4 else { return }
+        // A named place beats a street address.
+        if let ctx = drive.modelContext {
+            DriveSorter.labelPlaces(drive, places: (try? ctx.fetch(FetchDescriptor<Place>())) ?? [])
+        }
         if drive.startName.isEmpty, let n = await placeName(c[0], c[1]) { drive.startName = n }
         if drive.endName.isEmpty, let n = await placeName(c[c.count - 2], c[c.count - 1]) { drive.endName = n }
         try? drive.modelContext?.save()

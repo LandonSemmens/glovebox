@@ -52,6 +52,15 @@ struct SettingsView: View {
             .onChange(of: notifyOn) { _, on in if on { Notify.requestPermission() } }
 
             Section {
+                NavigationLink("Work hours, places, calendar, clients") { SortingSettingsView() }
+            } header: {
+                Text("Auto-sorting")
+            } footer: {
+                Text("Suggest Business or Personal from your work hours, repeat routes, named places and calendar, each labeled with why.")
+            }
+            .listRowBackground(Color.card)
+
+            Section {
                 NavigationLink("Reports and saved folder") { ReportsView() }
             } header: {
                 Text("Reports")
