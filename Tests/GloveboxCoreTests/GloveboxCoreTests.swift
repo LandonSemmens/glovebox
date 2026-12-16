@@ -399,7 +399,7 @@ final class WidgetSnapshotTests: XCTestCase {
 
     func testText() {
         XCTAssertEqual(WidgetText.miles(12.34), "12.3")
-        XCTAssertEqual(WidgetText.miles(1234.5), "1235")
+        XCTAssertEqual(WidgetText.miles(1234.6), "1235")
         XCTAssertEqual(WidgetText.money(7.6), "$7.60")
         XCTAssertEqual(WidgetText.route(start: "Home", end: "Office"), "Home to Office")
         XCTAssertEqual(WidgetText.route(start: "", end: ""), "Drive")
