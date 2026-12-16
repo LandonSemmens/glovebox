@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import UserNotifications
 
 /// First-launch walk-through that explains each permission before iOS asks for it.
@@ -103,11 +104,15 @@ struct OnboardingView: View {
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .accessibilityHint(action.hint)
                 }
-                Button(isLast ? "Start using Glovebox" : (action == nil ? "Next" : "Not now")) {
-                    if isLast { finish() } else { index += 1 }
+                if action == nil || isLast {
+                    Button(isLast ? "Start using Glovebox" : "Next") { advance() }
+                        .buttonStyle(.borderedProminent)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                } else {
+                    Button("Not now") { advance() }
+                        .buttonStyle(.bordered)
+                        .frame(maxWidth: .infinity, minHeight: 44)
                 }
-                .buttonStyle(action == nil ? .borderedProminent : .bordered)
-                .frame(maxWidth: .infinity, minHeight: 44)
             }
             .padding()
         }
@@ -188,6 +193,10 @@ struct OnboardingView: View {
 
     private func refreshNotifications() async {
         notifications = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+    }
+
+    private func advance() {
+        if isLast { finish() } else { index += 1 }
     }
 
     private func finish() {

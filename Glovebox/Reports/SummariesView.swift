@@ -35,6 +35,10 @@ struct SummariesView: View {
              MilesPoint(start: b.start, kind: "Unsorted", miles: b.unsortedMiles)]
         }
         let slices = points.reduce(into: [String: Double]()) { $0[$1.kind, default: 0] += $1.miles }
+        let kindSummary: String = kindNames.map { name -> String in
+            let miles: Double = slices[name] ?? 0
+            return "\(name) \(Fmt.miles(miles)) miles"
+        }.joined(separator: ", ")
         let purposes = Array(Summary.milesByPurpose(logs, in: ReportRange(start: window.start, end: window.end)).prefix(6))
 
         ScrollView {
@@ -60,7 +64,7 @@ struct SummariesView: View {
                     .frame(height: 200)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Miles per \(span == .weeks ? "week" : "month"), business, personal and unsorted")
-                    .accessibilityValue("Last \(span.rawValue): \(kindNames.map { "\($0) \(Fmt.miles(slices[$0] ?? 0)) miles" }.joined(separator: ", "))")
+                    .accessibilityValue("Last \(span.rawValue): \(kindSummary)")
                 }
 
                 card("Business value") {
@@ -90,7 +94,7 @@ struct SummariesView: View {
                         .frame(height: 190)
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel("Share of miles")
-                        .accessibilityValue(kindNames.map { "\($0) \(Fmt.miles(slices[$0] ?? 0)) miles" }.joined(separator: ", "))
+                        .accessibilityValue(kindSummary)
                         HStack(spacing: 14) {
                             ForEach(Array(kindNames.enumerated()), id: \.offset) { i, k in
                                 HStack(spacing: 5) {
