@@ -33,6 +33,8 @@ targets:
           - CFBundleURLName: com.glovebox.app
             CFBundleURLSchemes: [glovebox]
         NSSupportsLiveActivities: true
+        UIFileSharingEnabled: true
+        UIAppFonts: [Overpass-Regular.ttf, Overpass-SemiBold.ttf, Overpass-Bold.ttf, Overpass-ExtraBold.ttf]
         NSLocationWhenInUseUsageDescription: "Glovebox uses your location to log the drives you take and measure their miles."
         NSLocationAlwaysAndWhenInUseUsageDescription: "Glovebox logs drives on its own, even when the app is closed. Choose Always so no drive is missed."
         NSLocationAlwaysUsageDescription: "Glovebox logs drives on its own, even when the app is closed. Choose Always so no drive is missed."
@@ -48,6 +50,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.glovebox.app
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
   GloveboxWidgets:
     type: app-extension
     platform: iOS

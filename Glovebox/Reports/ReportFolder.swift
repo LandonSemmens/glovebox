@@ -69,4 +69,25 @@ enum ReportFolder {
             if let writeError { throw writeError }
         }
     }
+    /// File names in the chosen folder (used to tidy old automatic backups).
+    static func listNames() throws -> [String] {
+        let dir = try resolve()
+        let opened = dir.startAccessingSecurityScopedResource()
+        defer { if opened { dir.stopAccessingSecurityScopedResource() } }
+        return try FileManager.default.contentsOfDirectory(atPath: dir.path)
+    }
+
+    /// Deletes the named files from the chosen folder.
+    static func remove(_ names: [String]) throws {
+        let dir = try resolve()
+        let opened = dir.startAccessingSecurityScopedResource()
+        defer { if opened { dir.stopAccessingSecurityScopedResource() } }
+        for n in names {
+            let target = dir.appendingPathComponent(n)
+            var coordinationError: NSError?
+            NSFileCoordinator().coordinate(writingItemAt: target, options: .forDeleting, error: &coordinationError) { url in
+                try? FileManager.default.removeItem(at: url)
+            }
+        }
+    }
 }

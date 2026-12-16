@@ -193,6 +193,9 @@ private struct LockCircularView: View {
             }
             .widgetAccentable()
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Glovebox, drives to sort")
+        .accessibilityValue("\(entry.snapshot.unsortedCount)")
     }
 }
 
@@ -212,6 +215,7 @@ private struct LockRectangularView: View {
                 .font(.caption2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -237,6 +241,8 @@ struct HomeSummaryView: View {
                 HomeSmallView(entry: entry)
             }
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Opens drives to sort")
         .widgetURL(WidgetSnapshotStore.toSortURL)
         .containerBackground(WG.asphalt, for: .widget)
     }

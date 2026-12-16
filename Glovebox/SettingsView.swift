@@ -14,6 +14,7 @@ struct SettingsView: View {
     @State private var newVehicle = ""
     @State private var newPurpose = ""
     @State private var newPurposeType: Classification = .business
+    @State private var showWelcome = false
 
     var body: some View {
         List {
@@ -66,6 +67,28 @@ struct SettingsView: View {
                 Text("Reports")
             } footer: {
                 Text("PDF and CSV mileage reports for any dates, saved to a Files folder you pick.")
+            }
+            .listRowBackground(Color.card)
+
+            Section {
+                NavigationLink("Backup and restore") { BackupView() }
+                NavigationLink {
+                    RefreshReminderView()
+                } label: {
+                    HStack {
+                        Text("SideStore refresh reminder")
+                        Spacer()
+                        if let e = RefreshReminders.currentExpiry() {
+                            let d = RefreshReminder.daysLeft(until: e.date, now: .now)
+                            Text(d < 0 ? "Expired" : "\(d) d left").foregroundStyle(d <= 1 ? Color.personal : Color.secondary)
+                        }
+                    }
+                }
+                Button("Welcome and permissions") { showWelcome = true }
+            } header: {
+                Text("Care and backup")
+            } footer: {
+                Text("Glovebox is sideloaded, so SideStore must re-sign it every 7 days, and its data lives only on this phone. Keep a backup file somewhere else.")
             }
             .listRowBackground(Color.card)
 
@@ -158,6 +181,7 @@ struct SettingsView: View {
         .asphalt()
         .navigationTitle("Settings")
         .toolbar { EditButton() }
+        .fullScreenCover(isPresented: $showWelcome) { OnboardingView { showWelcome = false } }
     }
 
     private func hasReadingThisYear(_ v: Vehicle) -> Bool {

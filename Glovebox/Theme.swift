@@ -25,10 +25,19 @@ extension Classification {
     }
 }
 
-/// Overpass is not bundled yet; rounded system type stands in for it.
+/// Overpass (SIL OFL 1.1, bundled in Resources/Fonts) for numbers and headings. It scales with
+/// Dynamic Type; if the font file ever fails to load, iOS falls back to the system font.
 extension Font {
     static func display(_ size: CGFloat, _ weight: Font.Weight = .bold) -> Font {
-        .system(size: size, weight: weight, design: .rounded)
+        let name: String
+        switch weight {
+        case .regular, .light, .thin, .ultraLight: name = "Overpass-Regular"
+        case .medium, .semibold: name = "Overpass-SemiBold"
+        case .heavy, .black: name = "Overpass-ExtraBold"
+        default: name = "Overpass-Bold"
+        }
+        let style: Font.TextStyle = size >= 26 ? .title : size >= 20 ? .title3 : size >= 17 ? .headline : .subheadline
+        return .custom(name, size: size, relativeTo: style)
     }
 }
 

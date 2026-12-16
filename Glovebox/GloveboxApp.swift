@@ -36,6 +36,7 @@ enum AppTab: Hashable { case toSort, all, summaries, settings }
 
 struct RootView: View {
     @State private var tab: AppTab = .toSort
+    @State private var showOnboarding = !Onboarding.isDone
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.modelContext) private var ctx
     @Query(filter: #Predicate<Drive> { $0.deletedAt == nil && $0.classificationRaw == "unsorted" })
@@ -44,6 +45,9 @@ struct RootView: View {
     var body: some View {
         tabs
             .overlay { UndoBanner() }
+            .fullScreenCover(isPresented: $showOnboarding) {
+                OnboardingView { showOnboarding = false }
+            }
     }
 
     private var tabs: some View {
@@ -76,6 +80,8 @@ struct RootView: View {
                     await DriveSorter.runPending(ctx)
                 }
                 ReportAutoSaver.runIfDue(ctx)
+                AutoBackup.runIfDue(ctx)
+                RefreshReminders.reschedule()
             case .background:
                 DriveTracker.shared.appDidEnterBackground()
                 ReportAutoSaver.scheduleNext()

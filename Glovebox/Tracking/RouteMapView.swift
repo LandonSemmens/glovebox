@@ -6,6 +6,7 @@ import UIKit
 struct RouteMapView: View {
     let coordinates: [Double]
     var height: CGFloat = 120
+    var label = "Route map"
     @State private var image: UIImage?
 
     var body: some View {
@@ -25,7 +26,9 @@ struct RouteMapView: View {
         }
         .frame(height: height)
         .clipShape(RoundedRectangle(cornerRadius: 10))
-        .accessibilityLabel("Route map")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(.isImage)
     }
 }
 

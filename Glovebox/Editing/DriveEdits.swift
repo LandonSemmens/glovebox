@@ -1,6 +1,7 @@
 import Foundation
 import SwiftData
 import SwiftUI
+import UIKit
 
 /// True while a model still lives in the database (not deleted, not detached).
 @MainActor
@@ -167,10 +168,12 @@ final class EditHistory {
 
     private func show(_ text: String, offersUndo: Bool) {
         let b = Banner(text: text, offersUndo: offersUndo)
-        withAnimation(.snappy) { banner = b }
+        if UIAccessibility.isReduceMotionEnabled { banner = b } else { withAnimation(.snappy) { banner = b } }
         Task {
             try? await Task.sleep(for: .seconds(offersUndo ? 6 : 2.5))
-            if banner?.id == b.id { withAnimation(.snappy) { banner = nil } }
+            if banner?.id == b.id {
+                if UIAccessibility.isReduceMotionEnabled { banner = nil } else { withAnimation(.snappy) { banner = nil } }
+            }
         }
     }
 }

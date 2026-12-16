@@ -106,7 +106,8 @@ final class DriveTracker: NSObject, ObservableObject, CLLocationManagerDelegate 
         } else {
             LiveDriveActivity.shared.endAll()
         }
-        if Notify.enabled { Notify.requestPermission() }
+        // Not before onboarding has explained notifications.
+        if Notify.enabled && Onboarding.isDone { Notify.requestPermission() }
     }
 
     // MARK: Manual control (debug screen, App Intents, Live Activity buttons)
@@ -379,7 +380,8 @@ final class DriveTracker: NSObject, ObservableObject, CLLocationManagerDelegate 
             UserDefaults.standard.set(true, forKey: Key.askedAlways)
             manager.requestAlwaysAuthorization()
         } else if now == .always || now == .whenInUse {
-            if CMMotionActivityManager.authorizationStatus() == .notDetermined { askMotion() }
+            // Onboarding explains Motion first; until it is done the prompt waits for its own button.
+            if Onboarding.isDone && CMMotionActivityManager.authorizationStatus() == .notDetermined { askMotion() }
         }
         armBackground()
         refreshHealth()
@@ -440,7 +442,7 @@ final class DriveTracker: NSObject, ObservableObject, CLLocationManagerDelegate 
         case .notDetermined:
             wantsAlways = true
             manager.requestWhenInUseAuthorization()
-            Notify.requestPermission()
+            if Onboarding.isDone { Notify.requestPermission() }
         case .authorizedWhenInUse:
             if UserDefaults.standard.bool(forKey: Key.askedAlways) {
                 openSettings()
@@ -453,7 +455,7 @@ final class DriveTracker: NSObject, ObservableObject, CLLocationManagerDelegate 
         }
     }
 
-    private func askMotion() {
+    func askMotion() {
         guard CMMotionActivityManager.isActivityAvailable() else { return }
         let now = Date()
         motion.queryActivityStarting(from: now.addingTimeInterval(-60), to: now, to: .main) { [weak self] _, _ in

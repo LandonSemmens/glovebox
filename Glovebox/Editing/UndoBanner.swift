@@ -19,6 +19,7 @@ struct UndoBanner: View {
     @Environment(\.modelContext) private var ctx
     @State private var history = EditHistory.shared
     @State private var askShake = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack {
@@ -40,7 +41,7 @@ struct UndoBanner: View {
                 .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.paper.opacity(0.12)))
                 .padding(.horizontal, 12)
                 .padding(.bottom, 64)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                 .accessibilityElement(children: .combine)
                 .accessibilityAction(named: "Undo") { if b.offersUndo { history.undo(ctx) } }
             }

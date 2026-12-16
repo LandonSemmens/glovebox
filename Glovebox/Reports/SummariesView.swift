@@ -58,6 +58,9 @@ struct SummariesView: View {
                     .chartForegroundStyleScale(domain: kindNames, range: kindColors)
                     .chartXAxis { axisMarks }
                     .frame(height: 200)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Miles per \(span == .weeks ? "week" : "month"), business, personal and unsorted")
+                    .accessibilityValue("Last \(span.rawValue): \(kindNames.map { "\($0) \(Fmt.miles(slices[$0] ?? 0)) miles" }.joined(separator: ", "))")
                 }
 
                 card("Business value") {
@@ -68,6 +71,9 @@ struct SummariesView: View {
                     }
                     .chartXAxis { axisMarks }
                     .frame(height: 160)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Business value per \(span == .weeks ? "week" : "month")")
+                    .accessibilityValue("Total \(Fmt.money(window.value)) over the last \(span.rawValue)")
                     Text("Business miles times the IRS rate on each drive's date. Window total \(Fmt.money(window.value)).")
                         .font(.caption).foregroundStyle(.secondary)
                 }
@@ -82,12 +88,16 @@ struct SummariesView: View {
                         }
                         .chartForegroundStyleScale(domain: kindNames, range: kindColors)
                         .frame(height: 190)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Share of miles")
+                        .accessibilityValue(kindNames.map { "\($0) \(Fmt.miles(slices[$0] ?? 0)) miles" }.joined(separator: ", "))
                         HStack(spacing: 14) {
                             ForEach(Array(kindNames.enumerated()), id: \.offset) { i, k in
                                 HStack(spacing: 5) {
-                                    Circle().fill(kindColors[i]).frame(width: 8, height: 8)
+                                    Circle().fill(kindColors[i]).frame(width: 8, height: 8).accessibilityHidden(true)
                                     Text("\(k) \(Fmt.miles(slices[k] ?? 0))").font(.caption)
                                 }
+                                .accessibilityElement(children: .combine)
                             }
                         }
                     }
@@ -146,6 +156,7 @@ struct SummariesView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
         .background(Color.card, in: RoundedRectangle(cornerRadius: 14))
+        .accessibilityElement(children: .combine)
     }
 
     private func card<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {

@@ -137,10 +137,12 @@ struct DriveListView: View {
                     Button { filter = f } label: {
                         Text(f.rawValue)
                             .font(.subheadline.weight(.semibold))
-                            .padding(.horizontal, 14).padding(.vertical, 7)
+                            .padding(.horizontal, 14).frame(minHeight: 44)
                             .background(filter == f ? Color.paper : Color.card, in: Capsule())
                             .foregroundStyle(filter == f ? Color.asphalt : Color.paper)
                     }
+                    .accessibilityAddTraits(filter == f ? .isSelected : [])
+                    .accessibilityLabel("\(f.rawValue) drives")
                 }
             }
             .padding(.horizontal).padding(.vertical, 8)
@@ -151,7 +153,7 @@ struct DriveListView: View {
         VStack(spacing: 8) {
             Spacer()
             Image(systemName: mode == .toSort ? "checkmark.circle" : "car").font(.system(size: 40))
-                .foregroundStyle(Color.unsortedGrey)
+                .foregroundStyle(Color.unsortedGrey).accessibilityHidden(true)
             Text(mode == .toSort ? "Nothing to sort" : "No drives yet").font(.display(20))
             Text(mode == .toSort ? "Every drive has a purpose." : "Tap + to add one, or load sample drives in Settings.")
                 .font(.subheadline).foregroundStyle(.secondary)
@@ -221,10 +223,12 @@ struct DriveListView: View {
 
 struct DriveRow: View {
     let drive: Drive
+    @Environment(\.dynamicTypeSize) private var typeSize
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let c = drive.route?.coordinates, c.count >= 4 {
-                RouteMapView(coordinates: c, height: 110)
+                RouteMapView(coordinates: c, height: 110,
+                             label: "Map of the route from \(drive.startName.isEmpty ? "the start" : drive.startName) to \(drive.endName.isEmpty ? "the end" : drive.endName)")
             }
             summary
             if drive.hasSuggestion { SuggestionBar(drive: drive) }
@@ -241,24 +245,40 @@ struct DriveRow: View {
         return parts.joined(separator: " · ")
     }
 
+    private var big: Bool { typeSize.isAccessibilitySize }
+
+    private var title: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text("\(drive.startName.isEmpty ? "Start" : drive.startName) → \(drive.endName.isEmpty ? "End" : drive.endName)")
+                .font(.subheadline.weight(.semibold)).lineLimit(big ? 4 : 1)
+            Text(detail)
+                .font(.caption).foregroundStyle(.secondary).lineLimit(big ? 6 : 2)
+        }
+    }
+
+    private var figures: some View {
+        VStack(alignment: big ? .leading : .trailing, spacing: 2) {
+            Text("\(Fmt.miles(drive.miles)) mi").font(.display(18))
+            if drive.classification == .business {
+                Text(Fmt.money(drive.value)).font(.caption).foregroundStyle(Color.businessBright)
+            }
+        }
+    }
+
     private var summary: some View {
         HStack(spacing: 12) {
             RoundedRectangle(cornerRadius: 2).fill(drive.classification.color).frame(width: 4)
-            VStack(alignment: .leading, spacing: 3) {
-                Text("\(drive.startName.isEmpty ? "Start" : drive.startName) → \(drive.endName.isEmpty ? "End" : drive.endName)")
-                    .font(.subheadline.weight(.semibold)).lineLimit(1)
-                Text(detail)
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(2)
-            }
-            Spacer()
-            VStack(alignment: .trailing, spacing: 2) {
-                Text("\(Fmt.miles(drive.miles)) mi").font(.display(18))
-                if drive.classification == .business {
-                    Text(Fmt.money(drive.value)).font(.caption).foregroundStyle(Color.businessBright)
-                }
+                .accessibilityHidden(true)
+            if big {
+                VStack(alignment: .leading, spacing: 6) { title; figures }
+            } else {
+                title
+                Spacer()
+                figures
             }
         }
         .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -289,9 +309,10 @@ struct SuggestionBar: View {
             } label: {
                 Text("Confirm")
                     .font(.caption.weight(.bold))
-                    .padding(.horizontal, 12).padding(.vertical, 6)
+                    .padding(.horizontal, 12).frame(minHeight: 44)
                     .background(kind.color, in: Capsule())
                     .foregroundStyle(Color.asphalt)
+                    .contentShape(Capsule())
             }
             .buttonStyle(.borderless)
             .accessibilityLabel("Confirm \(title), \(drive.suggestionReason)")
