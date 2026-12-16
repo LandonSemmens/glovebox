@@ -150,11 +150,11 @@ struct TrashView: View {
                 DriveRow(drive: d)
                     .listRowBackground(Color.card)
                     .swipeActions(edge: .leading) {
-                        Button { d.deletedAt = nil; try? ctx.save() } label: { Label("Restore", systemImage: "arrow.uturn.backward") }
+                        Button { d.deletedAt = nil; try? ctx.save(); WidgetSync.refresh(ctx) } label: { Label("Restore", systemImage: "arrow.uturn.backward") }
                             .tint(.business)
                     }
                     .swipeActions(edge: .trailing) {
-                        Button(role: .destructive) { ctx.delete(d); try? ctx.save() } label: { Label("Delete", systemImage: "trash") }
+                        Button(role: .destructive) { ctx.delete(d); try? ctx.save(); WidgetSync.refresh(ctx) } label: { Label("Delete", systemImage: "trash") }
                     }
             }
         }

@@ -28,6 +28,9 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIBackgroundModes: [location]
+        CFBundleURLTypes:
+          - CFBundleURLName: com.glovebox.app
+            CFBundleURLSchemes: [glovebox]
         NSSupportsLiveActivities: true
         NSLocationWhenInUseUsageDescription: "Glovebox uses your location to log the drives you take and measure their miles."
         NSLocationAlwaysAndWhenInUseUsageDescription: "Glovebox logs drives on its own, even when the app is closed. Choose Always so no drive is missed."
@@ -43,7 +46,7 @@ targets:
   GloveboxWidgets:
     type: app-extension
     platform: iOS
-    sources: [GloveboxWidgets, Shared]
+    sources: [GloveboxWidgets, Shared, GloveboxCore]
     entitlements:
       path: GloveboxWidgets/GloveboxWidgets.entitlements
       properties:

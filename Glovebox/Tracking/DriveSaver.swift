@@ -14,6 +14,7 @@ enum DriveSaver {
         drive.vehicle = vehicles.first { $0.isDefault } ?? vehicles.first
         ctx.insert(drive)
         try? ctx.save()
+        WidgetSync.refresh(ctx)
         Task { await nameEnds(drive) }
         return drive
     }
@@ -24,6 +25,7 @@ enum DriveSaver {
         if drive.startName.isEmpty, let n = await placeName(c[0], c[1]) { drive.startName = n }
         if drive.endName.isEmpty, let n = await placeName(c[c.count - 2], c[c.count - 1]) { drive.endName = n }
         try? drive.modelContext?.save()
+        if let ctx = drive.modelContext { WidgetSync.refresh(ctx) }
     }
 
     /// Geocoding can fail in the background or offline; retry when the app opens.

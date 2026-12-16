@@ -302,3 +302,108 @@ final class LiveDriveTests: XCTestCase {
         XCTAssertEqual(DriveNotices.detected().title, "Drive detected")
     }
 }
+
+
+final class WidgetSnapshotTests: XCTestCase {
+    private var cal: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "UTC")!
+        return c
+    }
+
+    private func date(_ y: Int, _ m: Int, _ d: Int, _ h: Int = 12) -> Date {
+        cal.date(from: DateComponents(year: y, month: m, day: d, hour: h))!
+    }
+
+    private func drive(_ start: Date, miles: Double, _ cls: String, value: Double = 0, deleted: Bool = false,
+                       from: String = "A", to: String = "B") -> SnapshotDrive {
+        SnapshotDrive(startDate: start, endDate: start.addingTimeInterval(1200), startName: from, endName: to,
+                      miles: miles, classification: cls, value: value, deleted: deleted)
+    }
+
+    func testMonthTotalsCountBusinessValueOnly() {
+        let now = date(2026, 12, 16)
+        let s = WidgetSnapshot.build(from: [
+            drive(date(2026, 12, 1), miles: 10, "business", value: 7.6),
+            drive(date(2026, 12, 2), miles: 5, "personal"),
+            drive(date(2026, 12, 3), miles: 2.5, "unsorted"),
+            drive(date(2026, 11, 30), miles: 40, "business", value: 30.4),
+        ], now: now, calendar: cal)
+        let dec = s.month(containing: now, calendar: cal)
+        XCTAssertEqual(dec.miles, 17.5, accuracy: 0.001)
+        XCTAssertEqual(dec.businessMiles, 10, accuracy: 0.001)
+        XCTAssertEqual(dec.value, 7.6, accuracy: 0.001)
+        let nov = s.month(containing: date(2026, 11, 15), calendar: cal)
+        XCTAssertEqual(nov.miles, 40, accuracy: 0.001)
+        XCTAssertEqual(s.months.map { $0.month }, [11, 12])
+    }
+
+    func testUnsortedCountsIgnoreTrashedDrives() {
+        let s = WidgetSnapshot.build(from: [
+            drive(date(2026, 12, 1), miles: 3, "unsorted"),
+            drive(date(2026, 12, 2), miles: 4, "unsorted"),
+            drive(date(2026, 12, 3), miles: 9, "unsorted", deleted: true),
+            drive(date(2026, 12, 4), miles: 6, "business", value: 4.56),
+        ], now: date(2026, 12, 16), calendar: cal)
+        XCTAssertEqual(s.unsortedCount, 2)
+        XCTAssertEqual(s.unsortedMiles, 7, accuracy: 0.001)
+        XCTAssertEqual(s.month(containing: date(2026, 12, 20), calendar: cal).miles, 13, accuracy: 0.001)
+    }
+
+    func testLastDriveIsNewestFinishedNotTrashed() {
+        let now = date(2026, 12, 16, 12)
+        let s = WidgetSnapshot.build(from: [
+            drive(date(2026, 12, 14), miles: 3, "personal", from: "Home", to: "Gym"),
+            drive(date(2026, 12, 15), miles: 8, "business", value: 6, from: "Office", to: "Smith & Co"),
+            drive(date(2026, 12, 16, 9), miles: 99, "unsorted", deleted: true),
+        ], now: now, calendar: cal)
+        XCTAssertEqual(s.lastDrive?.endName, "Smith & Co")
+        XCTAssertEqual(s.lastDrive?.miles ?? 0, 8, accuracy: 0.001)
+    }
+
+    func testEmptyKeepsCurrentMonthAtZero() {
+        let now = date(2026, 12, 16)
+        let s = WidgetSnapshot.build(from: [], now: now, calendar: cal)
+        XCTAssertEqual(s.months.count, 1)
+        XCTAssertEqual(s.month(containing: now, calendar: cal).miles, 0)
+        XCTAssertNil(s.lastDrive)
+        XCTAssertEqual(s.unsortedCount, 0)
+    }
+
+    func testOnlyNewestMonthsKept() {
+        var drives: [SnapshotDrive] = []
+        for i in 0..<20 {
+            let month = cal.date(byAdding: .month, value: -i, to: date(2026, 12, 10))!
+            drives.append(drive(month, miles: Double(i + 1), "personal"))
+        }
+        let s = WidgetSnapshot.build(from: drives, now: date(2026, 12, 16), calendar: cal)
+        XCTAssertEqual(s.months.count, WidgetSnapshot.monthsKept)
+        XCTAssertEqual(s.months.last?.month, 12)
+        XCTAssertEqual(s.months.last?.miles ?? 0, 1, accuracy: 0.001)
+    }
+
+    func testRolloverFindsNextMonth() {
+        let s = WidgetSnapshot.build(from: [drive(date(2026, 12, 5), miles: 10, "personal")],
+                                     now: date(2026, 12, 16), calendar: cal)
+        let next = WidgetSnapshot.startOfNextMonth(after: date(2026, 12, 16), calendar: cal)
+        XCTAssertEqual(next, date(2027, 1, 1, 0))
+        XCTAssertEqual(s.month(containing: next!, calendar: cal).miles, 0)
+    }
+
+    func testCodableRoundTrip() throws {
+        let s = WidgetSnapshot.build(from: [drive(date(2026, 12, 5), miles: 10, "business", value: 7.6)],
+                                     now: date(2026, 12, 16), calendar: cal)
+        let back = try JSONDecoder().decode(WidgetSnapshot.self, from: JSONEncoder().encode(s))
+        XCTAssertEqual(back, s)
+    }
+
+    func testText() {
+        XCTAssertEqual(WidgetText.miles(12.34), "12.3")
+        XCTAssertEqual(WidgetText.miles(1234.5), "1235")
+        XCTAssertEqual(WidgetText.money(7.6), "$7.60")
+        XCTAssertEqual(WidgetText.route(start: "Home", end: "Office"), "Home to Office")
+        XCTAssertEqual(WidgetText.route(start: "", end: ""), "Drive")
+        XCTAssertEqual(WidgetText.toSortLabel(0), "All sorted")
+        XCTAssertEqual(WidgetText.toSortLabel(3), "3 to sort")
+    }
+}

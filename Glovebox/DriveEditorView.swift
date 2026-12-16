@@ -123,6 +123,7 @@ struct DriveEditorView: View {
             Store.sort(target, as: classification, in: ctx)
         }
         try? ctx.save()
+        WidgetSync.refresh(ctx)
         dismiss()
     }
 }

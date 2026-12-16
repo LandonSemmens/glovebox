@@ -31,29 +31,37 @@ struct GloveboxApp: App {
     }
 }
 
+enum AppTab: Hashable { case toSort, all, settings }
+
 struct RootView: View {
+    @State private var tab: AppTab = .toSort
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.modelContext) private var ctx
     @Query(filter: #Predicate<Drive> { $0.deletedAt == nil && $0.classificationRaw == "unsorted" })
     private var unsorted: [Drive]
 
     var body: some View {
-        TabView {
-            Tab("To sort", systemImage: "arrow.left.arrow.right") {
+        TabView(selection: $tab) {
+            Tab("To sort", systemImage: "arrow.left.arrow.right", value: AppTab.toSort) {
                 NavigationStack { DriveListView(mode: .toSort) }
             }
             .badge(unsorted.count)
-            Tab("All drives", systemImage: "car") {
+            Tab("All drives", systemImage: "car", value: AppTab.all) {
                 NavigationStack { DriveListView(mode: .all) }
             }
-            Tab("Settings", systemImage: "gearshape") {
+            Tab("Settings", systemImage: "gearshape", value: AppTab.settings) {
                 NavigationStack { SettingsView() }
             }
+        }
+        // Tapping a widget opens glovebox://tosort.
+        .onOpenURL { url in
+            if url.scheme == "glovebox" { tab = .toSort }
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active:
                 DriveTracker.shared.appBecameActive()
+                WidgetSync.refresh(ctx)
                 Task { await DriveSaver.fillMissingNames(ctx) }
             case .background:
                 DriveTracker.shared.appDidEnterBackground()

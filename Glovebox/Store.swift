@@ -25,6 +25,7 @@ enum Store {
         let old = (try? ctx.fetch(FetchDescriptor<Drive>(predicate: #Predicate { $0.deletedAt != nil }))) ?? []
         for d in old where (d.deletedAt ?? .now) < cutoff { ctx.delete(d) }
         try? ctx.save()
+        WidgetSync.refresh(ctx)
     }
 
     /// Sets business/personal and the matching default purpose ("Business" / "Personal").
@@ -36,11 +37,13 @@ enum Store {
             drive.purpose = all.first { $0.name == name && $0.isBuiltIn }
         }
         try? ctx.save()
+        WidgetSync.refresh(ctx)
     }
 
     static func trash(_ drive: Drive, in ctx: ModelContext) {
         drive.deletedAt = .now
         try? ctx.save()
+        WidgetSync.refresh(ctx)
     }
 
     static func loadSamples(_ ctx: ModelContext) {
@@ -78,11 +81,13 @@ enum Store {
             }
         }
         try? ctx.save()
+        WidgetSync.refresh(ctx)
     }
 
     static func removeSamples(_ ctx: ModelContext) {
         let all = (try? ctx.fetch(FetchDescriptor<Drive>(predicate: #Predicate { $0.isSample }))) ?? []
         for d in all { ctx.delete(d) }
         try? ctx.save()
+        WidgetSync.refresh(ctx)
     }
 }
