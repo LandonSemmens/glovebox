@@ -70,6 +70,8 @@ struct TripConfig {
     var maxPlausibleSpeed: Double = 70
     /// Fixes closer than this (m) to the previous route point add nothing (jitter).
     var minStepMeters: Double = 5
+    /// Fixes arriving this soon after going idle are stragglers from the GPS just turned off.
+    var idleSettle: TimeInterval = 60
 }
 
 struct FinishedTrip: Equatable {
@@ -322,7 +324,7 @@ struct TripMachine {
         if let prev = state.lastFix, prev.lat == p.lat, prev.lon == p.lon, prev.time == p.time { return }
 
         if state.phase == .idle {
-            if let since = state.idleSince, p.time.timeIntervalSince(since) < 5 { return }
+            if let since = state.idleSince, p.time.timeIntervalSince(since) < config.idleSettle { return }
             beginProbe(p.time, "location update", &out)
         }
 
