@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         // Runs for background relaunches too (geofence exit, significant location change).
         DriveTracker.shared.start(launchOptions: launchOptions)
+        ReportAutoSaver.registerBackgroundTask()
         return true
     }
 
@@ -31,7 +32,7 @@ struct GloveboxApp: App {
     }
 }
 
-enum AppTab: Hashable { case toSort, all, settings }
+enum AppTab: Hashable { case toSort, all, summaries, settings }
 
 struct RootView: View {
     @State private var tab: AppTab = .toSort
@@ -49,6 +50,9 @@ struct RootView: View {
             Tab("All drives", systemImage: "car", value: AppTab.all) {
                 NavigationStack { DriveListView(mode: .all) }
             }
+            Tab("Summaries", systemImage: "chart.bar.xaxis", value: AppTab.summaries) {
+                NavigationStack { SummariesView() }
+            }
             Tab("Settings", systemImage: "gearshape", value: AppTab.settings) {
                 NavigationStack { SettingsView() }
             }
@@ -63,8 +67,10 @@ struct RootView: View {
                 DriveTracker.shared.appBecameActive()
                 WidgetSync.refresh(ctx)
                 Task { await DriveSaver.fillMissingNames(ctx) }
+                ReportAutoSaver.runIfDue(ctx)
             case .background:
                 DriveTracker.shared.appDidEnterBackground()
+                ReportAutoSaver.scheduleNext()
             default:
                 break
             }

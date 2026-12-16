@@ -27,7 +27,8 @@ targets:
         CFBundleDisplayName: Glovebox
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        UIBackgroundModes: [location]
+        UIBackgroundModes: [location, fetch]
+        BGTaskSchedulerPermittedIdentifiers: [com.glovebox.app.reports]
         CFBundleURLTypes:
           - CFBundleURLName: com.glovebox.app
             CFBundleURLSchemes: [glovebox]

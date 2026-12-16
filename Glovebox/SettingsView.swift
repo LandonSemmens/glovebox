@@ -51,6 +51,15 @@ struct SettingsView: View {
             }
             .onChange(of: notifyOn) { _, on in if on { Notify.requestPermission() } }
 
+            Section {
+                NavigationLink("Reports and saved folder") { ReportsView() }
+            } header: {
+                Text("Reports")
+            } footer: {
+                Text("PDF and CSV mileage reports for any dates, saved to a Files folder you pick.")
+            }
+            .listRowBackground(Color.card)
+
             Section("Drives") {
                 NavigationLink("Trash (\(trashed.count))") { TrashView() }
                 Button("Load sample drives") { Store.loadSamples(ctx) }

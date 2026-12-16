@@ -134,14 +134,6 @@ final class Drive {
     }
 }
 
-enum MileageRates {
-    /// US IRS business rate in dollars per mile, applied by drive date.
-    static func rate(on date: Date) -> Double {
-        var c = DateComponents(); c.year = 2026; c.month = 7; c.day = 1
-        let july2026 = Calendar.current.date(from: c) ?? .distantFuture
-        return date >= july2026 ? 0.76 : 0.725
-    }
-}
 
 enum Fmt {
     static func miles(_ m: Double) -> String { String(format: "%.1f", m) }
