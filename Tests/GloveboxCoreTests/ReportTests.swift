@@ -206,11 +206,14 @@ final class CSVTests: XCTestCase {
         let r = MileageReport.build(drives: drives, range: .month(MonthKey(year: 2026, month: 12), calendar: cal),
                                     scope: .business, calendar: cal)
         let lines = ReportCSV.make(r, calendar: cal).components(separatedBy: "\r\n")
-        XCTAssertEqual(lines[0], "Date,Start time,From,To,Type,Purpose,Client,Vehicle,Miles,Rate ($/mi),Value ($),Parking ($),Tolls ($),Notes")
-        XCTAssertEqual(lines[1], "2026-12-03,9:30 AM,Home,\"Smith, Co\",Business,Customer Visit,,My car,10.0,0.760,7.60,,,")
-        XCTAssertEqual(lines[2], "Total,,,,,1 drive,,,10.0,,7.60,,,")
-        XCTAssertEqual(lines[3], "", "file ends with a line break")
-        XCTAssertEqual(lines.count, 4)
+        XCTAssertEqual(lines[0], "Date,Start time,From,To,Type,Purpose,Client,Vehicle,Miles,Rate ($/mi),Value ($),Parking ($),Tolls ($),Gas ($),Other ($),Notes")
+        XCTAssertEqual(lines[1], "2026-12-03,9:30 AM,Home,\"Smith, Co\",Business,Customer Visit,,My car,10.0,0.760,7.60,,,,,")
+        XCTAssertEqual(lines[2], "Total,,,,,1 drive,,,10.0,,7.60,,,,,")
+        XCTAssertEqual(lines[3], "")
+        XCTAssertEqual(lines[4], "By vehicle,Drives,Miles,Business miles,Value ($),Expenses ($),Odometer,Odometer date")
+        XCTAssertEqual(lines[5], "My car,1,10.0,10.0,7.60,0.00,,")
+        XCTAssertEqual(lines[6], "", "file ends with a line break")
+        XCTAssertEqual(lines.count, 7)
         let data = ReportCSV.data(r, calendar: cal)
         XCTAssertEqual(Array(data.prefix(3)), [0xEF, 0xBB, 0xBF])
     }
@@ -220,7 +223,7 @@ final class CSVTests: XCTestCase {
                                     range: .month(MonthKey(year: 2026, month: 12), calendar: cal), scope: .all, calendar: cal)
         let row = ReportCSV.make(r, calendar: cal).components(separatedBy: "\r\n")[1]
         XCTAssertTrue(row.contains(",Personal,"))
-        XCTAssertTrue(row.hasSuffix(",5.0,,,,,"), row)
+        XCTAssertTrue(row.hasSuffix(",5.0,,,,,,,"), row)
     }
 }
 

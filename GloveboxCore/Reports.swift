@@ -168,6 +168,10 @@ struct LogDrive: Equatable {
     var notes: String = ""
     var parking: Double = 0
     var tolls: Double = 0
+    var gas: Double = 0
+    var otherExpenses: Double = 0
+    /// Miles already include the return leg; the "To" column says so.
+    var roundTrip: Bool = false
 }
 
 enum ReportScope: String, CaseIterable, Identifiable {
@@ -193,6 +197,10 @@ struct ReportRow: Equatable {
     var valueCents: Int
     var parkingCents: Int
     var tollsCents: Int
+    var gasCents: Int = 0
+    var otherCents: Int = 0
+    var roundTrip: Bool = false
+    var expenseCents: Int { parkingCents + tollsCents + gasCents + otherCents }
 }
 
 struct ReportTotals: Equatable {
@@ -204,6 +212,9 @@ struct ReportTotals: Equatable {
     var valueCents = 0
     var parkingCents = 0
     var tollsCents = 0
+    var gasCents = 0
+    var otherCents = 0
+    var expenseCents: Int { parkingCents + tollsCents + gasCents + otherCents }
 }
 
 struct MonthSubtotal: Equatable {
@@ -221,11 +232,13 @@ struct MileageReport: Equatable {
     var months: [MonthSubtotal]
     /// Per-client drives, miles and value (empty when no drive in the report has a client).
     var clients: [ClientSubtotal] = []
+    /// Per-vehicle drives, miles, value, expenses and odometer reading (empty when no drive names a vehicle).
+    var vehicles: [VehicleSubtotal] = []
     /// Unsorted drives in the range that a business-only report leaves out.
     var leftOutUnsorted: Int
     var generatedAt: Date
 
-    static func build(drives: [LogDrive], range: ReportRange, scope: ReportScope,
+    static func build(drives: [LogDrive], range: ReportRange, scope: ReportScope, odometers: [OdometerEntry] = [],
                       generatedAt: Date = .now, calendar: Calendar = .current) -> MileageReport {
         let inRange = drives
             .filter { range.contains($0.startDate) }
@@ -247,10 +260,11 @@ struct MileageReport: Equatable {
             let cents = (tenths * milli + 50) / 100
             let row = ReportRow(
                 date: d.startDate, endDate: d.endDate,
-                from: d.startName, to: d.endName, kind: d.kind, purpose: d.purpose,
+                from: d.startName, to: d.roundTrip ? RoundTrip.label(d.endName) : d.endName, kind: d.kind, purpose: d.purpose,
                 client: d.client, vehicle: d.vehicle, notes: d.notes,
                 milesTenths: tenths, rateMilli: milli, valueCents: cents,
-                parkingCents: Int((d.parking * 100).rounded()), tollsCents: Int((d.tolls * 100).rounded()))
+                parkingCents: ExpenseTotals.cents(d.parking), tollsCents: ExpenseTotals.cents(d.tolls),
+                gasCents: ExpenseTotals.cents(d.gas), otherCents: ExpenseTotals.cents(d.otherExpenses), roundTrip: d.roundTrip)
             rows.append(row)
 
             totals.drives += 1
@@ -258,6 +272,8 @@ struct MileageReport: Equatable {
             totals.valueCents += cents
             totals.parkingCents += row.parkingCents
             totals.tollsCents += row.tollsCents
+            totals.gasCents += row.gasCents
+            totals.otherCents += row.otherCents
             switch d.kind {
             case .business: totals.businessMilesTenths += tenths
             case .personal: totals.personalMilesTenths += tenths
@@ -275,6 +291,7 @@ struct MileageReport: Equatable {
         return MileageReport(range: range, scope: scope, rows: rows, totals: totals,
                              months: byMonth.keys.sorted().compactMap { byMonth[$0] },
                              clients: ClientTotals.build(rows: rows),
+                             vehicles: VehicleTotals.build(rows: rows, odometers: odometers, range: range),
                              leftOutUnsorted: leftOut, generatedAt: generatedAt)
     }
 }
@@ -365,7 +382,7 @@ enum CSV {
 
 enum ReportCSV {
     static let header = ["Date", "Start time", "From", "To", "Type", "Purpose", "Client", "Vehicle",
-                         "Miles", "Rate ($/mi)", "Value ($)", "Parking ($)", "Tolls ($)", "Notes"]
+                         "Miles", "Rate ($/mi)", "Value ($)", "Parking ($)", "Tolls ($)", "Gas ($)", "Other ($)", "Notes"]
 
     private static func dollars(_ cents: Int) -> String { "\(cents / 100).\(zeroPad(cents % 100, 2))" }
     private static func miles(_ tenths: Int) -> String { "\(tenths / 10).\(tenths % 10)" }
@@ -383,13 +400,16 @@ enum ReportCSV {
                 r.kind == .business ? dollars(r.valueCents) : "",
                 r.parkingCents == 0 ? "" : dollars(r.parkingCents),
                 r.tollsCents == 0 ? "" : dollars(r.tollsCents),
+                r.gasCents == 0 ? "" : dollars(r.gasCents),
+                r.otherCents == 0 ? "" : dollars(r.otherCents),
                 CSV.text(r.notes),
             ]
             lines.append(fields.joined(separator: ","))
         }
         let t = report.totals
         let total = ["Total", "", "", "", "", t.drives == 1 ? "1 drive" : "\(t.drives) drives", "", "", miles(t.milesTenths), "", dollars(t.valueCents),
-                     t.parkingCents == 0 ? "" : dollars(t.parkingCents), t.tollsCents == 0 ? "" : dollars(t.tollsCents), ""]
+                     t.parkingCents == 0 ? "" : dollars(t.parkingCents), t.tollsCents == 0 ? "" : dollars(t.tollsCents),
+                     t.gasCents == 0 ? "" : dollars(t.gasCents), t.otherCents == 0 ? "" : dollars(t.otherCents), ""]
         lines.append(total.map(CSV.escape).joined(separator: ","))
         if !report.clients.isEmpty {
             // Per-client mileage: a blank line, then its own small table under the log.
@@ -397,6 +417,17 @@ enum ReportCSV {
             lines.append(["By client", "Drives", "Miles", "Value ($)"].map(CSV.escape).joined(separator: ","))
             for c in report.clients {
                 lines.append([CSV.text(c.name), String(c.drives), miles(c.milesTenths), dollars(c.valueCents)].joined(separator: ","))
+            }
+        }
+        if !report.vehicles.isEmpty {
+            lines.append("")
+            lines.append(["By vehicle", "Drives", "Miles", "Business miles", "Value ($)", "Expenses ($)", "Odometer", "Odometer date"]
+                .map(CSV.escape).joined(separator: ","))
+            for v in report.vehicles {
+                lines.append([CSV.text(v.name), String(v.drives), miles(v.milesTenths), miles(v.businessMilesTenths),
+                              dollars(v.valueCents), dollars(v.expenseCents),
+                              v.odometer.map { CSV.escape(OdometerEntry.text($0.reading)) } ?? "",
+                              v.odometer.map { ReportFormat.isoDate($0.date, calendar: calendar) } ?? ""].joined(separator: ","))
             }
         }
         return lines.joined(separator: CSV.newline) + CSV.newline
