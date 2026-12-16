@@ -27,6 +27,12 @@ struct DriveEditorView: View {
 
     var body: some View {
         Form {
+            if let c = drive?.route?.coordinates, c.count >= 4 {
+                Section {
+                    RouteMapView(coordinates: c, height: 200)
+                        .listRowInsets(EdgeInsets())
+                }
+            }
             Section("When") {
                 DatePicker("Start", selection: $start)
                 DatePicker("End", selection: $end)

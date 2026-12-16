@@ -13,7 +13,7 @@ targets:
   Glovebox:
     type: application
     platform: iOS
-    sources: [Glovebox, Shared]
+    sources: [Glovebox, Shared, GloveboxCore]
     entitlements:
       path: Glovebox/Glovebox.entitlements
       properties:
@@ -27,6 +27,13 @@ targets:
         CFBundleDisplayName: Glovebox
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIBackgroundModes: [location]
+        NSLocationWhenInUseUsageDescription: "Glovebox uses your location to log the drives you take and measure their miles."
+        NSLocationAlwaysAndWhenInUseUsageDescription: "Glovebox logs drives on its own, even when the app is closed. Choose Always so no drive is missed."
+        NSLocationAlwaysUsageDescription: "Glovebox logs drives on its own, even when the app is closed. Choose Always so no drive is missed."
+        NSMotionUsageDescription: "Glovebox uses motion to tell driving from walking, so drives start and end at the right time."
+        NSLocationTemporaryUsageDescriptionDictionary:
+          DriveTracking: "Precise location is needed to measure your miles accurately."
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.glovebox.app

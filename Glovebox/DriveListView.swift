@@ -36,6 +36,7 @@ struct DriveListView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            TrackingBanner()
             if mode == .all { chips }
             if shown.isEmpty { empty } else { list }
         }
@@ -109,6 +110,15 @@ struct DriveListView: View {
 struct DriveRow: View {
     let drive: Drive
     var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let c = drive.route?.coordinates, c.count >= 4 {
+                RouteMapView(coordinates: c, height: 110)
+            }
+            summary
+        }
+    }
+
+    private var summary: some View {
         HStack(spacing: 12) {
             RoundedRectangle(cornerRadius: 2).fill(drive.classification.color).frame(width: 4)
             VStack(alignment: .leading, spacing: 3) {

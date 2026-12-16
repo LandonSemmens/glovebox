@@ -1,13 +1,24 @@
 import SwiftUI
 import SwiftData
+import UIKit
+
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        // Runs for background relaunches too (geofence exit, significant location change).
+        DriveTracker.shared.start(launchOptions: launchOptions)
+        return true
+    }
+
+    func applicationWillTerminate(_ application: UIApplication) {
+        DriveTracker.shared.appWillTerminate()
+    }
+}
 
 @main
 struct GloveboxApp: App {
-    let container: ModelContainer = {
-        let schema = Schema([Drive.self, Vehicle.self, Purpose.self, Place.self, Client.self, Route.self, Expense.self])
-        do { return try ModelContainer(for: schema) }
-        catch { fatalError("Could not open the drive database: \(error)") }
-    }()
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    let container = Database.container
 
     var body: some Scene {
         WindowGroup {
@@ -21,6 +32,8 @@ struct GloveboxApp: App {
 }
 
 struct RootView: View {
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.modelContext) private var ctx
     @Query(filter: #Predicate<Drive> { $0.deletedAt == nil && $0.classificationRaw == "unsorted" })
     private var unsorted: [Drive]
 
@@ -35,6 +48,17 @@ struct RootView: View {
             }
             Tab("Settings", systemImage: "gearshape") {
                 NavigationStack { SettingsView() }
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            switch phase {
+            case .active:
+                DriveTracker.shared.appBecameActive()
+                Task { await DriveSaver.fillMissingNames(ctx) }
+            case .background:
+                DriveTracker.shared.appDidEnterBackground()
+            default:
+                break
             }
         }
     }

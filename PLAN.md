@@ -61,6 +61,8 @@ Each phase runs in its own session on the cheapest model that can do it well (La
 | 7. Editing and expenses | Opus | Split, join, undo, round trip, map edit, parking/tolls/gas with receipts, vehicles and odometer | A multi-stop day can be fixed without leaving the app |
 | 8. Polish | Sonnet | Onboarding that explains permissions, backup and restore, SideStore refresh reminder, accessibility pass, final icon | Ready for daily use |
 
+**Phase 2 status (2026-12-16):** automatic tracking built (significant-change + parking geofence wake-ups, GPS + Core Motion confirm, stop/walking/GPS-loss ends, parking-spot backfill, drives down to 0.15 mi, tracking-health banner, force-quit and permission-change notices, debug log with export, Apple Maps route snapshots on drive cards). State machine and distance math unit tested in CI. Phone test pending: a week of real driving, miles within a few percent of the odometer.
+
 **Phase 1 status (2026-12-15):** manual drives, sorting, trash and sample loader built; see GitHub release `latest`. Phone test pending. Overpass font not bundled yet (system rounded stands in).
 
 **Phase 0 status (2026-12-15):** CI green, Glovebox.ipa attached to https://github.com/LandonSemmens/glovebox/releases/tag/latest. Build is ad-hoc signed with entitlements; NOT yet tested on the phone (install via SideStore, Add 1, widget shows same number and App Group OK).

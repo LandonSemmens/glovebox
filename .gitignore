@@ -6,3 +6,4 @@ Payload/
 research_notes/
 reports/
 .DS_Store
+.build/

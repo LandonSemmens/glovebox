@@ -7,6 +7,7 @@ struct SettingsView: View {
     @Query(sort: \Vehicle.name) private var vehicles: [Vehicle]
     @Query(sort: \Purpose.sortOrder) private var purposes: [Purpose]
     @Query(filter: #Predicate<Drive> { $0.deletedAt != nil }) private var trashed: [Drive]
+    @ObservedObject private var tracker = DriveTracker.shared
     @State private var counter = AppGroup.counter
     @State private var newVehicle = ""
     @State private var newPurpose = ""
@@ -14,6 +15,18 @@ struct SettingsView: View {
 
     var body: some View {
         List {
+            Section("Tracking") {
+                NavigationLink { TrackingView() } label: {
+                    HStack {
+                        Text("Automatic tracking")
+                        Spacer()
+                        Text(tracker.trackingOn ? tracker.phase.label : "Off")
+                            .foregroundStyle(tracker.trackingOn ? Color.secondary : Color.personal)
+                    }
+                }
+            }
+            .listRowBackground(Color.card)
+
             Section("Drives") {
                 NavigationLink("Trash (\(trashed.count))") { TrashView() }
                 Button("Load sample drives") { Store.loadSamples(ctx) }
