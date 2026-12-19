@@ -7,7 +7,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.1"
+    MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"
 targets:
   Glovebox:
@@ -34,7 +34,9 @@ targets:
             CFBundleURLSchemes: [glovebox]
         NSSupportsLiveActivities: true
         UIFileSharingEnabled: true
-        UIAppFonts: [Overpass-Regular.ttf, Overpass-SemiBold.ttf, Overpass-Bold.ttf, Overpass-ExtraBold.ttf]
+        UIAppFonts: [Overpass-Regular.ttf, Overpass-SemiBold.ttf, Overpass-Bold.ttf, Overpass-ExtraBold.ttf, Overpass-Black.ttf, OverpassMono-Medium.ttf, OverpassMono-Bold.ttf, PublicSans-Regular.ttf, PublicSans-Medium.ttf, PublicSans-SemiBold.ttf, PublicSans-Bold.ttf]
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSLocationWhenInUseUsageDescription: "Glovebox uses your location to log the drives you take and measure their miles."
         NSLocationAlwaysAndWhenInUseUsageDescription: "Glovebox logs drives on its own, even when the app is closed. Choose Always so no drive is missed."
         NSLocationAlwaysUsageDescription: "Glovebox logs drives on its own, even when the app is closed. Choose Always so no drive is missed."
@@ -63,6 +65,9 @@ targets:
       path: GloveboxWidgets/Info.plist
       properties:
         CFBundleDisplayName: Glovebox Widgets
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UIAppFonts: [Overpass-Regular.ttf, Overpass-SemiBold.ttf, Overpass-Bold.ttf, Overpass-ExtraBold.ttf, Overpass-Black.ttf, OverpassMono-Medium.ttf, OverpassMono-Bold.ttf, PublicSans-Regular.ttf, PublicSans-Medium.ttf, PublicSans-SemiBold.ttf, PublicSans-Bold.ttf]
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:

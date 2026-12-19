@@ -2,7 +2,7 @@
 name: Build IPA
 on:
   push:
-    branches: [main]
+    branches: [main, redesign]
   workflow_dispatch:
 permissions:
   contents: write
@@ -22,7 +22,7 @@ jobs:
           xcodebuild -project Glovebox.xcodeproj -scheme Glovebox \
             -configuration Release -destination 'generic/platform=iOS' \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" build
+            CODE_SIGN_IDENTITY="" CURRENT_PROJECT_VERSION=${{ github.run_number }} build
       - name: Ad-hoc sign and package
         run: |
           APP=build/Build/Products/Release-iphoneos/Glovebox.app
@@ -36,10 +36,66 @@ jobs:
         with:
           name: Glovebox-ipa
           path: Glovebox.ipa
+      # Only main publishes the build SideStore installs; test branches just keep the artifact.
       - name: Publish release
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
           gh release create latest Glovebox.ipa --title "Glovebox latest build" \
             --notes "Build from commit ${GITHUB_SHA::7}. Download Glovebox.ipa and open it in SideStore."
+
+  screenshots:
+    if: github.ref != 'refs/heads/main'
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate
+      - name: Pick a simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          d = json.load(sys.stdin)['devices']
+          phones = [x for k, v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')]
+          pro = [x for x in phones if x['name'] == 'iPhone 17 Pro'] or phones
+          print(pro[0]['udid'])")
+          echo "UDID=$UDID" >> $GITHUB_ENV
+          xcrun simctl list devices | grep "$UDID"
+      - name: Build for the simulator
+        run: |
+          xcodebuild -project Glovebox.xcodeproj -scheme Glovebox -configuration Debug \
+            -destination "id=$UDID" -derivedDataPath simbuild \
+            CODE_SIGNING_ALLOWED=NO build > simbuild.log 2>&1 || { grep -E "error:" simbuild.log | sort -u | head -80; exit 1; }
+          grep -E "warning:" simbuild.log | sort -u | head -40 || true
+      - name: Take screenshots
+        run: |
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl ui "$UDID" appearance dark
+          xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          xcrun simctl location "$UDID" set 30.6954,-88.0399 || true
+          xcrun simctl install "$UDID" simbuild/Build/Products/Debug-iphonesimulator/Glovebox.app
+          for p in location-always motion calendar; do xcrun simctl privacy "$UDID" grant $p com.glovebox.app || true; done
+          mkdir -p shots
+          shot() {
+            xcrun simctl launch --terminate-running-process "$UDID" com.glovebox.app $2 -screen "$1"
+            sleep $3
+            xcrun simctl io "$UDID" screenshot "shots/$1.png"
+          }
+          shot onboarding "" 6
+          shot tosort "-onboarding.done YES" 25
+          shot drives "-onboarding.done YES" 8
+          shot detail "-onboarding.done YES" 9
+          shot map "-onboarding.done YES" 9
+          shot summaries "-onboarding.done YES" 8
+          shot settings "-onboarding.done YES" 8
+          ls -l shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: shots

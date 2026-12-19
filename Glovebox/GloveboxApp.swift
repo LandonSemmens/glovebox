@@ -21,11 +21,14 @@ struct GloveboxApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     let container = Database.container
 
+    init() { GBAppearance.apply() }
+
     var body: some Scene {
         WindowGroup {
             RootView()
                 .preferredColorScheme(.dark)
-                .tint(.businessBright)
+                .tint(GB.greenInk)
+                .font(GBType.text(.body))
                 .task { Store.bootstrap(container.mainContext) }
         }
         .modelContainer(container)
@@ -53,19 +56,21 @@ struct RootView: View {
     private var tabs: some View {
         TabView(selection: $tab) {
             Tab("To sort", systemImage: "arrow.left.arrow.right", value: AppTab.toSort) {
-                NavigationStack { DriveListView(mode: .toSort) }
+                NavigationStack { ToSortView() }
             }
             .badge(unsorted.count)
-            Tab("All drives", systemImage: "car", value: AppTab.all) {
-                NavigationStack { DriveListView(mode: .all) }
+            Tab("Drives", systemImage: "car", value: AppTab.all) {
+                NavigationStack { AllDrivesView() }
             }
-            Tab("Summaries", systemImage: "chart.bar.xaxis", value: AppTab.summaries) {
+            Tab("Summaries", systemImage: "chart.bar", value: AppTab.summaries) {
                 NavigationStack { SummariesView() }
             }
             Tab("Settings", systemImage: "gearshape", value: AppTab.settings) {
                 NavigationStack { SettingsView() }
             }
         }
+        .tabBarMinimizeBehavior(.onScrollDown)
+        .modifier(ScreenshotSetup(tab: $tab))
         // Tapping a widget opens glovebox://tosort.
         .onOpenURL { url in
             if url.scheme == "glovebox" { tab = .toSort }

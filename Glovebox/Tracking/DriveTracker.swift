@@ -18,6 +18,8 @@ final class DriveTracker: NSObject, ObservableObject, CLLocationManagerDelegate 
 
     @Published private(set) var phase: TripPhase = .idle
     @Published private(set) var liveMiles: Double = 0
+    /// GPS points of the drive being recorded (empty when not driving), for the live map.
+    @Published private(set) var liveRoute: [GeoPoint] = []
     @Published private(set) var health: [HealthIssue] = []
     @Published private(set) var lastFixAccuracy: Double?
     @Published private(set) var lastDriveSaved: Date?
@@ -154,6 +156,9 @@ final class DriveTracker: NSObject, ObservableObject, CLLocationManagerDelegate 
         for a in actions { run(a) }
         phase = machine.state.phase
         liveMiles = phase == .driving ? Geo.miles(fromMeters: machine.state.currentMeters) : 0
+        // The live map draws the route as it grows; publish only when a point was added or dropped.
+        let points = phase == .driving ? machine.state.points : []
+        if points.count != liveRoute.count || points.last != liveRoute.last { liveRoute = points }
         if phase == .driving && Date().timeIntervalSince(lastProgressLog) > 120 {
             lastProgressLog = Date()
             log.add(String(format: "Driving: %.2f mi, %d pts, last fix ±%.0f m", liveMiles,
