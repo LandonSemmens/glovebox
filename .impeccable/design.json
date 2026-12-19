@@ -1,0 +1,370 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-19T05:42:21+00:00",
+  "title": "Design System: Glovebox",
+  "extensions": {
+    "colorMeta": {
+      "night": {
+        "role": "neutral",
+        "displayName": "Night",
+        "canonical": "#101214",
+        "tonalRamp": [
+          "#242629",
+          "#394047",
+          "#4F5963",
+          "#667380",
+          "#8894A0",
+          "#AAB2BB",
+          "#CCD1D6",
+          "#F1F2F3"
+        ]
+      },
+      "asphalt": {
+        "role": "neutral",
+        "displayName": "Asphalt",
+        "canonical": "#17191C",
+        "tonalRamp": [
+          "#242628",
+          "#393E46",
+          "#505762",
+          "#67707E",
+          "#89929E",
+          "#ABB1BA",
+          "#CDD0D6",
+          "#F2F2F3"
+        ]
+      },
+      "map-land": {
+        "role": "neutral",
+        "displayName": "Map Land",
+        "canonical": "#1C2124",
+        "tonalRamp": [
+          "#232729",
+          "#384248",
+          "#4E5C64",
+          "#647681",
+          "#8797A1",
+          "#A9B5BC",
+          "#CBD3D7",
+          "#F1F2F3"
+        ]
+      },
+      "card": {
+        "role": "neutral",
+        "displayName": "Card",
+        "canonical": "#24282D",
+        "tonalRamp": [
+          "#242629",
+          "#393F47",
+          "#4F5863",
+          "#667180",
+          "#8893A0",
+          "#AAB2BB",
+          "#CCD1D6",
+          "#F1F2F3"
+        ]
+      },
+      "raised": {
+        "role": "neutral",
+        "displayName": "Raised",
+        "canonical": "#2F343A",
+        "tonalRamp": [
+          "#242629",
+          "#393F46",
+          "#505863",
+          "#67727F",
+          "#89939F",
+          "#AAB2BB",
+          "#CCD1D6",
+          "#F1F2F3"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "#33383E",
+        "tonalRamp": [
+          "#242628",
+          "#3A3F46",
+          "#515862",
+          "#68727E",
+          "#89939E",
+          "#ABB2BA",
+          "#CDD1D6",
+          "#F2F2F3"
+        ]
+      },
+      "business-green": {
+        "role": "primary",
+        "displayName": "Business Green",
+        "canonical": "#0F6B47",
+        "tonalRamp": [
+          "#15382A",
+          "#10704A",
+          "#169D68",
+          "#1CC986",
+          "#43E5A5",
+          "#79ECBF",
+          "#AEF4D9",
+          "#ECF8F4"
+        ]
+      },
+      "green-ink": {
+        "role": "primary",
+        "displayName": "Green Ink",
+        "canonical": "#3FD08A",
+        "tonalRamp": [
+          "#183427",
+          "#196641",
+          "#238F5B",
+          "#2DB875",
+          "#53D596",
+          "#84E1B4",
+          "#B5EDD2",
+          "#EEF7F2"
+        ]
+      },
+      "personal-yellow": {
+        "role": "secondary",
+        "displayName": "Personal Yellow",
+        "canonical": "#F2C230",
+        "tonalRamp": [
+          "#3A3012",
+          "#785C08",
+          "#A8810B",
+          "#D8A60E",
+          "#F2C435",
+          "#F6D56F",
+          "#FAE6A9",
+          "#F9F6EC"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#F3F5F1",
+        "tonalRamp": [
+          "#262A22",
+          "#404A35",
+          "#59684A",
+          "#738660",
+          "#94A682",
+          "#B2BFA6",
+          "#D1D9C9",
+          "#F2F4F1"
+        ]
+      },
+      "fog": {
+        "role": "neutral",
+        "displayName": "Fog",
+        "canonical": "#C9CED2",
+        "tonalRamp": [
+          "#242628",
+          "#3A4046",
+          "#515A61",
+          "#68747D",
+          "#8A959E",
+          "#ACB3B9",
+          "#CDD2D5",
+          "#F2F2F3"
+        ]
+      },
+      "mute": {
+        "role": "neutral",
+        "displayName": "Mute",
+        "canonical": "#9BA3A9",
+        "tonalRamp": [
+          "#252628",
+          "#3B4045",
+          "#535A60",
+          "#6A747B",
+          "#8C959C",
+          "#ADB3B8",
+          "#CED2D5",
+          "#F2F2F3"
+        ]
+      },
+      "dim": {
+        "role": "neutral",
+        "displayName": "Dim",
+        "canonical": "#7E868C",
+        "tonalRamp": [
+          "#252628",
+          "#3C4043",
+          "#545A5E",
+          "#6C7479",
+          "#8E959A",
+          "#AEB3B7",
+          "#CED1D4",
+          "#F2F2F3"
+        ]
+      },
+      "coral": {
+        "role": "neutral",
+        "displayName": "Coral",
+        "canonical": "#FF8A7A",
+        "tonalRamp": [
+          "#3D150F",
+          "#800F00",
+          "#B21500",
+          "#E61C00",
+          "#FF4329",
+          "#FF7866",
+          "#FFAEA3",
+          "#FAECEB"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "hero-figure": {
+        "displayName": "Hero figure",
+        "purpose": "The month's or year's miles, one per screen."
+      },
+      "display": {
+        "displayName": "Display",
+        "purpose": "Screen titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Inline titles and card headings."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Every number: miles, dollars, times."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Reading text and controls."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase section and field labels; never an eyebrow."
+      }
+    },
+    "shadows": [
+      {
+        "name": "onboarding-demo",
+        "value": "0 12px 30px rgba(0,0,0,0.35)",
+        "purpose": "Only under the onboarding demo card."
+      }
+    ],
+    "motion": [
+      {
+        "name": "tap",
+        "value": "spring(response 0.26, damping 0.82)",
+        "purpose": "Presses and small toggles."
+      },
+      {
+        "name": "move",
+        "value": "spring(response 0.42, damping 0.88)",
+        "purpose": "Cards leaving, filters, the selection pill."
+      },
+      {
+        "name": "arrive",
+        "value": "spring(response 0.6, damping 0.86)",
+        "purpose": "Things appearing: live card, charts."
+      },
+      {
+        "name": "draw",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1) 0.9s",
+        "purpose": "Route lines drawing in, once."
+      },
+      {
+        "name": "fade",
+        "value": "ease-out 0.2s",
+        "purpose": "Reduce Motion replacement for all of the above."
+      }
+    ],
+    "breakpoints": []
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main action on a screen, such as Next or Make report.",
+      "html": "<button class=\"ds-btn-primary\">Next</button>",
+      "css": ".ds-btn-primary { font-family: 'Public Sans', -apple-system, sans-serif; font-weight: 700; font-size: 17px; background: #F3F5F1; color: #17191C; height: 50px; width: 100%; border: none; border-radius: 14px; transition: transform 0.2s; } .ds-btn-primary:hover { opacity: 0.92; } .ds-btn-primary:active { transform: scale(0.97); } .ds-btn-primary:focus-visible { outline: 2px solid #3FD08A; outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "The quieter choice next to a primary, such as Not now.",
+      "html": "<button class=\"ds-btn-secondary\">Not now</button>",
+      "css": ".ds-btn-secondary { font-family: 'Public Sans', -apple-system, sans-serif; font-weight: 600; font-size: 17px; background: #2F343A; color: #F3F5F1; height: 50px; width: 100%; border: none; border-radius: 14px; } .ds-btn-secondary:hover { background: #363C42; } .ds-btn-secondary:active { transform: scale(0.97); } .ds-btn-secondary:focus-visible { outline: 2px solid #3FD08A; outline-offset: 2px; }"
+    },
+    {
+      "name": "Business Tag",
+      "kind": "chip",
+      "refersTo": "tag-business",
+      "description": "Kind tag on a sorted Business drive.",
+      "html": "<span class=\"ds-tag-business\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\"><path fill=\"currentColor\" d=\"M9 4h6a2 2 0 0 1 2 2v1h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h3V6a2 2 0 0 1 2-2zm0 3h6V6H9v1z\"/></svg>Business</span>",
+      "css": ".ds-tag-business { font-family: 'Public Sans', -apple-system, sans-serif; display: inline-flex; gap: 5px; align-items: center; font-size: 12px; font-weight: 700; background: #0F6B47; color: #F3F5F1; padding: 4px 10px; border-radius: 999px; }"
+    },
+    {
+      "name": "Personal Tag",
+      "kind": "chip",
+      "refersTo": "tag-personal",
+      "description": "Kind tag on a sorted Personal drive.",
+      "html": "<span class=\"ds-tag-personal\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\"><path fill=\"currentColor\" d=\"M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z\"/></svg>Personal</span>",
+      "css": ".ds-tag-personal { font-family: 'Public Sans', -apple-system, sans-serif; display: inline-flex; gap: 5px; align-items: center; font-size: 12px; font-weight: 700; background: #F2C230; color: #17191C; padding: 4px 10px; border-radius: 999px; }"
+    },
+    {
+      "name": "Drive Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "One drive: day, miles, value and where it started and ended.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-map\"></div><div class=\"ds-card-body\"><span class=\"ds-card-day\">FRI 18</span><span class=\"ds-card-miles\">26.2 mi</span><span class=\"ds-card-value\">$19.91</span><div class=\"ds-card-place\">Home</div><div class=\"ds-card-place\">Wilmer Job Site</div></div></div>",
+      "css": ".ds-card { background: #24282D; border-radius: 20px; overflow: hidden; width: 320px; } .ds-card:hover { background: #282D32; } .ds-card-map { height: 96px; background: #1C2124; } .ds-card-body { padding: 12px 14px; font-family: 'Overpass Mono', monospace; color: #C9CED2; } .ds-card-day { font-size: 12px; letter-spacing: 1.6px; color: #9BA3A9; margin-right: 8px; } .ds-card-miles { font-size: 22px; font-weight: 700; color: #F3F5F1; margin-right: 8px; } .ds-card-value { font-size: 14px; color: #3FD08A; } .ds-card-place { font-family: 'Public Sans', -apple-system, sans-serif; font-size: 15px; color: #F3F5F1; margin-top: 6px; }"
+    },
+    {
+      "name": "Sort Day Menu",
+      "kind": "custom",
+      "refersTo": "tag-personal",
+      "description": "Yellow pill on a day header that sorts every waiting drive of that day.",
+      "html": "<button class=\"ds-sortday\">Sort day <svg width=\"9\" height=\"9\" viewBox=\"0 0 24 24\"><path fill=\"currentColor\" d=\"M4 8l8 8 8-8z\"/></svg></button>",
+      "css": ".ds-sortday { font-family: 'Public Sans', -apple-system, sans-serif; font-size: 12px; font-weight: 700; background: #F2C230; color: #17191C; border: none; height: 28px; padding: 0 10px; border-radius: 999px; display: inline-flex; gap: 4px; align-items: center; } .ds-sortday:hover { opacity: 0.9; } .ds-sortday:focus-visible { outline: 2px solid #F3F5F1; outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Mile Marker",
+    "overview": "The app reads like the dashboard of a well-kept work truck at night: dark asphalt ground, one bright line for the road you drove, and numbers set in a mono face so they line up like an odometer. It is an Operate surface. People open it to finish a task (sort today's drives, check a number), so precision and restraint beat spectacle. Motion explains a change, such as a card leaving or a route drawing in, and never decorates a page load.\n\nRejected on purpose: road-sign styling (the owner called it tacky), gradients, glows, glass panels, and anything that looks like a template.",
+    "keyCharacteristics": [
+      "Dark only, on asphalt, with flat card fills.",
+      "Business is green, Personal is yellow, To sort is grey, always with an icon or word too.",
+      "Miles, dollars and times in Overpass Mono; headings in Overpass Black; reading text in Public Sans.",
+      "Real Apple Maps routes on cards and in detail, never drawn stand-ins."
+    ],
+    "rules": [
+      {
+        "name": "The Two Meanings Rule",
+        "body": "Green means Business and yellow means Personal, everywhere: tags, bars, widgets, notifications. Neither color is used for decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Never Color Alone Rule",
+        "body": "Every kind also shows a briefcase, house or word.",
+        "section": "colors"
+      },
+      {
+        "name": "The No Eyebrow Rule",
+        "body": "A label names a section; it never sits above a title as an eyebrow.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "**Do** put every number in Overpass Mono.",
+      "**Do** keep Business green (#0F6B47 fills, #3FD08A ink) and Personal yellow (#F2C230) in every surface, widgets included.",
+      "**Do** give every animation a Reduce Motion end state.",
+      "**Do** say why when the app decides something (\"Frequent route\", \"Named place: Office\")."
+    ],
+    "donts": [
+      "**Don't** use road-sign shapes, gradients, glows, glass or side stripes.",
+      "**Don't** put a label above a heading as an eyebrow.",
+      "**Don't** use emoji or exclamation marks in copy.",
+      "**Don't** add shadows to cards inside the app.",
+      "**Don't** change the Dynamic Island layout without the owner's say-so."
+    ]
+  }
+}

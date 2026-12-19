@@ -1,53 +1,108 @@
-# Glovebox design: "Mile Marker"
+---
+name: Glovebox
+description: A mileage log that runs on its own, in the "Mile Marker" look.
+colors:
+  night: "#101214"
+  asphalt: "#17191C"
+  map-land: "#1C2124"
+  card: "#24282D"
+  raised: "#2F343A"
+  line: "#33383E"
+  business-green: "#0F6B47"
+  green-ink: "#3FD08A"
+  personal-yellow: "#F2C230"
+  paper: "#F3F5F1"
+  fog: "#C9CED2"
+  mute: "#9BA3A9"
+  dim: "#7E868C"
+  coral: "#FF8A7A"
+typography:
+  hero-figure:
+    fontFamily: "Overpass Black"
+    fontSize: "56pt"
+    fontWeight: 900
+    lineHeight: 1
+  display:
+    fontFamily: "Overpass Black"
+    fontSize: "34pt"
+    fontWeight: 900
+  title:
+    fontFamily: "Overpass ExtraBold"
+    fontSize: "17pt"
+    fontWeight: 800
+  figure:
+    fontFamily: "Overpass Mono Bold"
+    fontSize: "14pt"
+    fontWeight: 700
+  body:
+    fontFamily: "Public Sans"
+    fontSize: "17pt"
+    fontWeight: 400
+  label:
+    fontFamily: "Overpass ExtraBold"
+    fontSize: "12pt"
+    fontWeight: 800
+    letterSpacing: "1.6pt"
+rounded:
+  control: "14pt"
+  card: "20pt"
+spacing:
+  row: "12pt"
+  gutter: "16pt"
+components:
+  button-primary:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.asphalt}"
+    typography: "{typography.body}"
+    rounded: "{rounded.control}"
+    height: "50pt"
+  button-secondary:
+    backgroundColor: "{colors.raised}"
+    textColor: "{colors.paper}"
+    rounded: "{rounded.control}"
+    height: "50pt"
+  card:
+    backgroundColor: "{colors.card}"
+    rounded: "{rounded.card}"
+  tag-business:
+    backgroundColor: "{colors.business-green}"
+    textColor: "{colors.paper}"
+  tag-personal:
+    backgroundColor: "{colors.personal-yellow}"
+    textColor: "{colors.asphalt}"
+  tag-to-sort:
+    backgroundColor: "{colors.raised}"
+    textColor: "{colors.fog}"
+---
 
-Source of truth: the approved design board "A · Mile Marker" (revised). This file records how it was built in code. Change the code and this file together.
+# Design System: Glovebox
 
-## Mode
-Operate: people finish a task (sort drives, check a number). Precision and restraint over spectacle. Motion explains a change; it never decorates a page load.
-
-## Color (`Shared/GBPalette.swift`, `GB.*`)
-| Token | Hex | Use |
-|---|---|---|
-| night | #101214 | behind sheets, map chips |
-| asphalt | #17191C | screen background |
-| mapLand | #1C2124 | empty map ground |
-| card | #24282D | cards and list rows |
-| raised | #2F343A | secondary buttons, tracks |
-| line | #33383E | dividers, empty bars |
-| green | #0F6B47 | Business fills (bars, tags, buttons) |
-| greenInk | #3FD08A | money, live dot, tint |
-| yellow | #F2C230 | Personal, warnings, To sort chip |
-| paper | #F3F5F1 | primary text, route line, primary button |
-| fog | #C9CED2 | secondary text |
-| mute | #9BA3A9 | labels |
-| dim | #7E868C | ticks, disabled |
-| coral | #FF8A7A | destructive icons |
-
-Business is always green, Personal always yellow, To sort always grey, and every kind also has an icon or word (never color alone). Dark only.
-
-## Type (`Shared/GBType.swift`, fonts in `Shared/Fonts`, SIL OFL)
-- **Overpass Black/ExtraBold** (`GBType.display`): headings and the big mileage figures.
-- **Overpass Mono** (`GBType.figure`): miles, dollars, times, so columns line up.
-- **Public Sans** (`GBType.text`): everything people read.
-- Labels: Overpass ExtraBold, uppercase, tracking 1.6 (`Text.gbLabel`). Used for section labels only, never as an eyebrow above a title.
-All sizes scale with Dynamic Type (`relativeTo`).
-
-## Shape and space (`GBMetric`)
-Gutter 16, card radius 20, control radius 14, row spacing 12. Cards are flat fills, no borders, no side stripes, no shadows inside the app (one soft shadow on the onboarding demo card).
-
-## Maps
-Muted dark Apple map, flat, no points of interest. Route: paper 4–4.5 pt over a near-black casing. Start = green ring, end = yellow dot, stops = numbered grey circles. Card maps are cached snapshots; detail and live maps are real `Map` views.
-
-## Motion (`GBMotion`)
-- tap: spring 0.26 / 0.82 (presses, small toggles)
-- move: spring 0.42 / 0.88 (cards leaving, filters, selection pill)
-- arrive: spring 0.6 / 0.86 (things appearing: live card, charts)
-- draw: ease-out curve 0.9 s (route lines drawing in, once per launch)
-- Numbers change with `.numericText`. Haptics on swipe threshold, sort, select.
-- Reduce Motion: every animation becomes a 0.2 s fade or shows the end state.
-
-## Components (`Glovebox/Design`)
-SwipeToSort (right = Business, left = Personal, threshold ~32% of width, haptic when armed), DriveCard, KindTag, SplitBar (lane bar with mile ticks), PulseDot, StopsTimeline, SectionLabel, button styles (Primary paper, Secondary raised, Icon, PressableCard).
-
-## Screens
-To sort (home) · Drives · Drive detail + full map · Summaries · Settings (with per-purpose values) · Onboarding (7 animated steps) · Widgets (month S/M/L, to sort, week, year, last drive, two Lock Screen) · Live Activity and Dynamic Island.
+<!-- impeccable:design-map -->
+Name: Glovebox
+Colors: primary: business-green #0F6B47; secondary: personal-yellow #F2C230; neutral: night #101214; primary: green-ink #3FD08A; neutral: asphalt #17191C; neutral: map-land #1C2124 (+8 more in the sidecar)
+Fonts: Overpass Black (hero-figure, display); Overpass ExtraBold (title, label); Overpass Mono Bold (figure); Public Sans (body)
+Type sizes: hero-figure 56pt, display 34pt, title 17pt, figure 14pt, body 17pt, label 12pt
+Spacing: row 12pt, gutter 16pt
+Radius: control 14pt, card 20pt
+North Star: "Mile Marker"
+Rules:
+- The Two Meanings Rule. Green means Business and yellow means Personal, everywhere: tags, bars, widgets, notifications.
+- The Never Color Alone Rule. Every kind also shows a briefcase, house or word.
+- The No Eyebrow Rule. A label names a section; it never sits above a title as an eyebrow.
+Don't:
+- Don't use road-sign shapes, gradients, glows, glass or side stripes.
+- Don't put a label above a heading as an eyebrow.
+- Don't use emoji or exclamation marks in copy.
+- Don't add shadows to cards inside the app.
+- Don't change the Dynamic Island layout without the owner's say-so.
+Do:
+- Do put every number in Overpass Mono.
+- Do keep Business green (#0F6B47 fills, #3FD08A ink) and Personal yellow (#F2C230) in every surface, widgets included.
+- Do give every animation a Reduce Motion end state.
+- Do say why when the app decides something ("Frequent route", "Named place: Office").
+Components (14): SwipeToSort, DriveCard, Buttons, KindTag, DayHeader, Sorted for you, Maps, Motion (`GBMotion`), Primary Button, Secondary Button, Business Tag, Personal Tag, Drive Card, Sort Day Menu
+Map: Shared/GBPalette.swift
+Map: Shared/GBType.swift
+Map: Glovebox/Design
+Map: Shared/Fonts
+Full: .impeccable/design-full.md (read a section when you need its detail)
