@@ -9,12 +9,26 @@ import WidgetKit
 enum WidgetSync {
     static func refresh(_ ctx: ModelContext) {
         let drives = (try? ctx.fetch(FetchDescriptor<Drive>(predicate: #Predicate { $0.deletedAt == nil }))) ?? []
+        let now = Date.now
+        // Only the last drive's route goes to the widgets; loading every route would be slow.
+        let last = drives.filter { $0.endDate <= now }.max { $0.startDate < $1.startDate }
+        let lastRoute = last?.route?.coordinates ?? []
         let input = drives.map {
             SnapshotDrive(startDate: $0.startDate, endDate: $0.endDate, startName: $0.startName,
                           endName: $0.endName, miles: $0.miles, classification: $0.classificationRaw,
-                          value: $0.value)
+                          value: $0.value, route: $0 === last ? lastRoute : [])
         }
-        WidgetSnapshotStore.write(WidgetSnapshot.build(from: input))
+        WidgetSnapshotStore.write(WidgetSnapshot.build(from: input, now: now))
         WidgetCenter.shared.reloadAllTimelines()
+
+        if let last, lastRoute.count >= 4, WidgetMapStore.savedDriveStart() != last.startDate {
+            let start = last.startDate
+            Task { @MainActor in
+                guard let shot = await RouteSnapshots.shot(lastRoute, size: WidgetMapStore.size),
+                      let png = shot.image.pngData() else { return }
+                WidgetMapStore.write(png: png, points: shot.points, driveStart: start)
+                WidgetCenter.shared.reloadAllTimelines()
+            }
+        }
     }
 }

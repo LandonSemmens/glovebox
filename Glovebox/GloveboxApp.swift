@@ -29,7 +29,10 @@ struct GloveboxApp: App {
                 .preferredColorScheme(.dark)
                 .tint(GB.greenInk)
                 .font(GBType.text(.body))
-                .task { Store.bootstrap(container.mainContext) }
+                .task {
+                    Store.bootstrap(container.mainContext)
+                    await UpdateBackup.runIfNewBuild(container.mainContext)
+                }
         }
         .modelContainer(container)
     }

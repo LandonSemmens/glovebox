@@ -1,193 +1,167 @@
 import SwiftUI
 import WidgetKit
 
-/// Mile Marker palette (same values as the app's Theme.swift, which the extension can't see).
-enum WG {
-    static let asphalt = Color(red: 0x17 / 255, green: 0x19 / 255, blue: 0x1C / 255)
-    static let card = Color(red: 0x24 / 255, green: 0x28 / 255, blue: 0x2D / 255)
-    static let green = Color(red: 0x2F / 255, green: 0xAE / 255, blue: 0x7C / 255)
-    static let yellow = Color(red: 0xF2 / 255, green: 0xC2 / 255, blue: 0x30 / 255)
-    static let paper = Color(red: 0xF3 / 255, green: 0xF5 / 255, blue: 0xF1 / 255)
-    static let grey = Color(red: 0x8A / 255, green: 0x90 / 255, blue: 0x99 / 255)
-}
+// MARK: - Month (Home Screen: small, medium, large)
 
-struct SummaryEntry: TimelineEntry {
-    let date: Date
-    let snapshot: WidgetSnapshot
-}
-
-extension WidgetSnapshot {
-    /// Shown in the widget gallery and as the placeholder.
-    static var sample: WidgetSnapshot {
-        let now = Date.now
-        let day: TimeInterval = 86_400
-        return WidgetSnapshot.build(from: [
-            SnapshotDrive(startDate: now.addingTimeInterval(-3 * day), endDate: now.addingTimeInterval(-3 * day + 1500),
-                          startName: "Home", endName: "Smith & Co", miles: 18.4, classification: "business", value: 13.98),
-            SnapshotDrive(startDate: now.addingTimeInterval(-2 * day), endDate: now.addingTimeInterval(-2 * day + 900),
-                          startName: "Smith & Co", endName: "Office", miles: 9.2, classification: "business", value: 6.99),
-            SnapshotDrive(startDate: now.addingTimeInterval(-3600), endDate: now.addingTimeInterval(-2400),
-                          startName: "Office", endName: "Home", miles: 12.6, classification: "unsorted", value: 0),
-        ], now: now)
-    }
-}
-
-struct SummaryProvider: TimelineProvider {
-    func placeholder(in context: Context) -> SummaryEntry {
-        SummaryEntry(date: .now, snapshot: .sample)
-    }
-
-    func getSnapshot(in context: Context, completion: @escaping (SummaryEntry) -> Void) {
-        completion(SummaryEntry(date: .now, snapshot: context.isPreview ? .sample : WidgetSnapshotStore.read()))
-    }
-
-    func getTimeline(in context: Context, completion: @escaping (Timeline<SummaryEntry>) -> Void) {
-        let snap = WidgetSnapshotStore.read()
-        let now = Date.now
-        var entries = [SummaryEntry(date: now, snapshot: snap)]
-        // A second entry at the start of next month, so "this month" resets by itself.
-        if let next = WidgetSnapshot.startOfNextMonth(after: now) {
-            entries.append(SummaryEntry(date: next, snapshot: snap))
-        }
-        // The app reloads the timeline after every drive change; this is the safety net.
-        let refresh = Calendar.current.date(byAdding: .hour, value: 6, to: now) ?? now.addingTimeInterval(21_600)
-        completion(Timeline(entries: entries, policy: .after(refresh)))
-    }
-}
-
-// MARK: - Pieces
-
-private struct MonthLabel: View {
-    let date: Date
-    var body: some View {
-        Text(date, format: .dateTime.month(.wide))
-            .textCase(.uppercase)
-            .font(.caption2.weight(.bold))
-            .tracking(0.6)
-            .foregroundStyle(WG.grey)
-    }
-}
-
-private struct MilesBlock: View {
+private struct MonthSmall: View {
     let entry: SummaryEntry
-    var big: CGFloat = 34
     var body: some View {
         let m = entry.snapshot.month(containing: entry.date)
         VStack(alignment: .leading, spacing: 2) {
-            MonthLabel(date: entry.date)
-            HStack(alignment: .firstTextBaseline, spacing: 3) {
-                Text(WidgetText.miles(m.miles))
-                    .font(.system(size: big, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .minimumScaleFactor(0.6)
-                    .lineLimit(1)
-                    .foregroundStyle(WG.paper)
-                Text("mi").font(.subheadline.weight(.semibold)).foregroundStyle(WG.grey)
-            }
-            Text(WidgetText.money(m.value))
-                .font(.system(.headline, design: .rounded).weight(.bold))
-                .foregroundStyle(WG.green)
-            Text("business value")
-                .font(.caption2)
-                .foregroundStyle(WG.grey)
-        }
-    }
-}
-
-private struct ToSortPill: View {
-    let count: Int
-    var body: some View {
-        HStack(spacing: 5) {
-            Image(systemName: count == 0 ? "checkmark.circle.fill" : "arrow.left.arrow.right")
-            Text(WidgetText.toSortLabel(count))
-        }
-        .font(.caption.weight(.bold))
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
-        .foregroundStyle(count == 0 ? WG.green : WG.asphalt)
-        .background(count == 0 ? WG.green.opacity(0.18) : WG.yellow, in: Capsule())
-    }
-}
-
-private struct LastDriveBlock: View {
-    let drive: LastDrive?
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text("LAST DRIVE")
-                .font(.caption2.weight(.bold))
-                .tracking(0.6)
-                .foregroundStyle(WG.grey)
-            if let d = drive {
-                Text(WidgetText.route(start: d.startName, end: d.endName))
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(WG.paper)
-                    .lineLimit(2)
-                HStack(spacing: 6) {
-                    Text("\(WidgetText.miles(d.miles)) mi")
-                        .font(.caption.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(WG.paper)
-                    Text(d.startDate, format: .dateTime.month(.abbreviated).day())
-                        .font(.caption)
-                        .foregroundStyle(WG.grey)
-                    Circle().fill(color(d.classification)).frame(width: 7, height: 7)
-                }
-            } else {
-                Text("No drives yet").font(.subheadline).foregroundStyle(WG.grey)
-            }
-        }
-    }
-
-    private func color(_ c: String) -> Color {
-        switch c {
-        case "business": return WG.green
-        case "personal": return WG.yellow
-        default: return WG.grey
-        }
-    }
-}
-
-// MARK: - Home Screen
-
-private struct HomeSmallView: View {
-    let entry: SummaryEntry
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            MilesBlock(entry: entry)
+            WidgetLabel(text: entry.date.monthName)
+            MilesFigure(miles: m.miles, size: 34)
+            LoggedValue(value: m.value)
             Spacer(minLength: 4)
-            ToSortPill(count: entry.snapshot.unsortedCount)
+            ToSortChip(count: entry.snapshot.unsortedCount)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
 }
 
-private struct HomeMediumView: View {
+/// The comp's medium widget: last drive's map on the left, the month on the right.
+private struct MonthMedium: View {
     let entry: SummaryEntry
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
-            MilesBlock(entry: entry, big: 38)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            RoundedRectangle(cornerRadius: 1).fill(WG.card).frame(width: 2)
-            VStack(alignment: .leading, spacing: 10) {
-                ToSortPill(count: entry.snapshot.unsortedCount)
-                LastDriveBlock(drive: entry.snapshot.lastDrive)
+        let m = entry.snapshot.month(containing: entry.date)
+        HStack(spacing: 14) {
+            ZStack(alignment: .bottomLeading) {
+                WidgetRouteMap(snapshot: entry.snapshot)
+                if let last = entry.snapshot.lastDrive {
+                    Text("Last · \(WidgetText.miles(last.miles)) mi")
+                        .font(GBType.figure(10))
+                        .foregroundStyle(GB.paper)
+                        .padding(.horizontal, 7)
+                        .frame(height: 20)
+                        .background(GB.night.opacity(0.85), in: Capsule())
+                        .padding(7)
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(width: 128)
+            .frame(maxHeight: .infinity)
+            .clipShape(RoundedRectangle(cornerRadius: 14))
+
+            VStack(alignment: .leading, spacing: 2) {
+                WidgetLabel(text: entry.date.monthName)
+                MilesFigure(miles: m.miles, size: 36)
+                LoggedValue(value: m.value)
+                Spacer(minLength: 4)
+                ToSortChip(count: entry.snapshot.unsortedCount)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         }
-        .frame(maxHeight: .infinity, alignment: .top)
+    }
+}
+
+private struct MonthLarge: View {
+    let entry: SummaryEntry
+    var body: some View {
+        let s = entry.snapshot
+        let m = s.month(containing: entry.date)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 2) {
+                    WidgetLabel(text: entry.date.monthName)
+                    MilesFigure(miles: m.miles, size: 44)
+                    LoggedValue(value: m.value, size: 15)
+                }
+                Spacer()
+                ToSortChip(count: s.unsortedCount)
+            }
+            BusinessShare(month: m)
+            if let days = s.days, !days.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    WidgetLabel(text: "Last 7 days")
+                    WeekBars(days: days, height: 58)
+                }
+            }
+            Spacer(minLength: 0)
+            if let last = s.lastDrive {
+                HStack(spacing: 12) {
+                    WidgetRouteMap(snapshot: s)
+                        .frame(width: 64, height: 64)
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                    VStack(alignment: .leading, spacing: 2) {
+                        WidgetLabel(text: "Last drive")
+                        Text(WidgetText.route(start: last.startName, end: last.endName))
+                            .font(GBType.text(.subheadline, .semibold))
+                            .foregroundStyle(GB.paper)
+                            .lineLimit(1)
+                        HStack(spacing: 8) {
+                            Text("\(WidgetText.miles(last.miles)) mi").font(GBType.figure(12)).foregroundStyle(GB.fog)
+                            Text(last.startDate, format: .dateTime.weekday(.abbreviated).hour().minute())
+                                .font(GBType.text(.caption)).foregroundStyle(GB.mute)
+                        }
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}
+
+/// Business share of the month's miles on the lane bar.
+private struct BusinessShare: View {
+    let month: MonthTotal
+    var body: some View {
+        let other = max(0, month.miles - month.businessMiles)
+        let total = max(month.miles, 0.001)
+        GeometryReader { geo in
+            HStack(spacing: 2) {
+                if month.businessMiles > 0 {
+                    Capsule().fill(GB.green).frame(width: geo.size.width * month.businessMiles / total)
+                }
+                if other > 0 { Capsule().fill(GB.yellow.opacity(0.85)) }
+                if month.miles == 0 { Capsule().fill(GB.card) }
+            }
+        }
+        .frame(height: 8)
+        .accessibilityLabel("\(Int((month.businessMiles / total * 100).rounded())) percent business")
+    }
+}
+
+struct MonthWidgetView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: SummaryEntry
+    var body: some View {
+        Group {
+            switch family {
+            case .systemLarge: MonthLarge(entry: entry)
+            case .systemMedium: MonthMedium(entry: entry)
+            default: MonthSmall(entry: entry)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Opens drives to sort")
+        .widgetURL(WidgetSnapshotStore.toSortURL)
+        .containerBackground(GB.asphalt, for: .widget)
+    }
+}
+
+/// Home Screen: miles and value this month, drives waiting, the last drive's map.
+/// (The kind string is unchanged so widgets already on the Home Screen keep working.)
+struct HomeSummaryWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "GloveboxHomeSummary", provider: SummaryProvider()) { entry in
+            MonthWidgetView(entry: entry)
+        }
+        .configurationDisplayName("This month")
+        .description("Miles and business value this month, drives waiting to be sorted and your last drive.")
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
 
 // MARK: - Lock Screen
 
-private struct LockCircularView: View {
+private struct LockCircular: View {
     let entry: SummaryEntry
     var body: some View {
+        let n = entry.snapshot.unsortedCount
         ZStack {
             AccessoryWidgetBackground()
             VStack(spacing: 0) {
-                Image(systemName: "arrow.left.arrow.right").font(.system(size: 10, weight: .bold))
-                Text("\(entry.snapshot.unsortedCount)")
-                    .font(.system(size: 22, weight: .bold, design: .rounded))
+                Image(systemName: n == 0 ? "checkmark" : "arrow.left.arrow.right").font(.system(size: 10, weight: .bold))
+                Text("\(n)")
+                    .font(GBType.display(22, .black))
                     .minimumScaleFactor(0.5)
                 Text("to sort").font(.system(size: 8, weight: .semibold))
             }
@@ -195,56 +169,41 @@ private struct LockCircularView: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Glovebox, drives to sort")
-        .accessibilityValue("\(entry.snapshot.unsortedCount)")
+        .accessibilityValue("\(n)")
     }
 }
 
-private struct LockRectangularView: View {
+/// The comp's Lock Screen widget: "3 drives to sort" over "$214.32 logged · Dec".
+private struct LockRectangular: View {
     let entry: SummaryEntry
     var body: some View {
+        let n = entry.snapshot.unsortedCount
         let m = entry.snapshot.month(containing: entry.date)
         VStack(alignment: .leading, spacing: 1) {
-            Label("Glovebox", systemImage: "car.fill")
-                .font(.caption2.weight(.bold))
+            Label(n == 0 ? "All sorted" : "\(n) \(n == 1 ? "drive" : "drives") to sort",
+                  systemImage: n == 0 ? "checkmark.circle.fill" : "arrow.left.arrow.right")
+                .font(GBType.text(.headline, .bold))
                 .widgetAccentable()
-            Text("\(WidgetText.miles(m.miles)) mi  \(WidgetText.money(m.value))")
-                .font(.headline.monospacedDigit())
-                .minimumScaleFactor(0.7)
                 .lineLimit(1)
-            Text("\(WidgetText.toSortLabel(entry.snapshot.unsortedCount)) · this month")
-                .font(.caption2)
+            Text("\(WidgetText.money(m.value)) logged · \(entry.date.shortMonth)")
+                .font(GBType.figure(13, bold: false))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text("\(WidgetText.miles(m.miles)) mi this month")
+                .font(GBType.text(.caption))
+                .lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
 }
 
-private struct LockInlineView: View {
+private struct LockInline: View {
     let entry: SummaryEntry
     var body: some View {
         let m = entry.snapshot.month(containing: entry.date)
-        Label("\(WidgetText.toSortLabel(entry.snapshot.unsortedCount)) · \(WidgetText.miles(m.miles)) mi",
+        Label("\(WidgetText.toSortLabel(entry.snapshot.unsortedCount)) · \(WidgetText.money(m.value))",
               systemImage: "car.fill")
-    }
-}
-
-// MARK: - Widgets
-
-struct HomeSummaryView: View {
-    @Environment(\.widgetFamily) private var family
-    let entry: SummaryEntry
-    var body: some View {
-        Group {
-            if family == .systemMedium {
-                HomeMediumView(entry: entry)
-            } else {
-                HomeSmallView(entry: entry)
-            }
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityHint("Opens drives to sort")
-        .widgetURL(WidgetSnapshotStore.toSortURL)
-        .containerBackground(WG.asphalt, for: .widget)
     }
 }
 
@@ -254,9 +213,9 @@ struct LockSummaryView: View {
     var body: some View {
         Group {
             switch family {
-            case .accessoryCircular: LockCircularView(entry: entry)
-            case .accessoryInline: LockInlineView(entry: entry)
-            default: LockRectangularView(entry: entry)
+            case .accessoryCircular: LockCircular(entry: entry)
+            case .accessoryInline: LockInline(entry: entry)
+            default: LockRectangular(entry: entry)
             }
         }
         .widgetURL(WidgetSnapshotStore.toSortURL)
@@ -264,26 +223,14 @@ struct LockSummaryView: View {
     }
 }
 
-/// Home Screen: miles and value this month, drives waiting, last drive.
-struct HomeSummaryWidget: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "GloveboxHomeSummary", provider: SummaryProvider()) { entry in
-            HomeSummaryView(entry: entry)
-        }
-        .configurationDisplayName("Glovebox")
-        .description("Miles and business value this month, and how many drives are waiting to be sorted. Tap to sort.")
-        .supportedFamilies([.systemSmall, .systemMedium])
-    }
-}
-
-/// Lock Screen: drives waiting and this month's miles.
+/// Lock Screen: drives waiting and this month's value.
 struct LockSummaryWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "GloveboxLockSummary", provider: SummaryProvider()) { entry in
             LockSummaryView(entry: entry)
         }
-        .configurationDisplayName("Glovebox")
-        .description("Drives waiting to be sorted and miles this month. Tap to sort.")
+        .configurationDisplayName("To sort")
+        .description("Drives waiting to be sorted and what this month is worth. Tap to sort.")
         .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }

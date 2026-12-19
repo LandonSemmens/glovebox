@@ -12,6 +12,18 @@ struct SnapshotDrive: Equatable {
     /// Dollars if business (miles times the rate of the drive's date), else 0.
     var value: Double
     var deleted: Bool = false
+    /// Flat [lat, lon, ...] route, used only for the last drive's map widget.
+    var route: [Double] = []
+}
+
+/// Miles by kind for one calendar day (the week widget's bars).
+struct DayTotal: Codable, Equatable {
+    var day: Date
+    var business: Double = 0
+    var personal: Double = 0
+    var unsorted: Double = 0
+    var value: Double = 0
+    var miles: Double { business + personal + unsorted }
 }
 
 /// Totals for one calendar month.
@@ -41,8 +53,17 @@ struct WidgetSnapshot: Codable, Equatable {
     var unsortedCount: Int
     var unsortedMiles: Double
     var lastDrive: LastDrive?
+    // Added with the redesign. Optional so a snapshot saved by an older build still decodes.
+    /// The last 7 days, oldest first, today last.
+    var days: [DayTotal]? = nil
+    /// What the drives waiting in To sort would be worth if they were all business.
+    var unsortedValue: Double? = nil
+    /// The last drive's route, thinned to at most `routePointsKept` points, flat [lat, lon, ...].
+    var lastRoute: [Double]? = nil
 
     static let monthsKept = 14
+    static let daysKept = 7
+    static let routePointsKept = 120
 
     static let empty = WidgetSnapshot(generatedAt: .distantPast, months: [], unsortedCount: 0,
                                       unsortedMiles: 0, lastDrive: nil)
@@ -52,7 +73,12 @@ struct WidgetSnapshot: Codable, Equatable {
         var byMonth: [Int: MonthTotal] = [:]
         var unsortedCount = 0
         var unsortedMiles = 0.0
+        var unsortedValue = 0.0
         var last: SnapshotDrive?
+        let today = calendar.startOfDay(for: now)
+        var days: [DayTotal] = (0..<daysKept).reversed().compactMap { back in
+            calendar.date(byAdding: .day, value: -back, to: today).map { DayTotal(day: $0) }
+        }
 
         for d in drives where !d.deleted {
             let c = calendar.dateComponents([.year, .month], from: d.startDate)
@@ -68,6 +94,15 @@ struct WidgetSnapshot: Codable, Equatable {
             if d.classification == "unsorted" {
                 unsortedCount += 1
                 unsortedMiles += d.miles
+                unsortedValue += d.miles * MileageRates.rate(on: d.startDate, calendar: calendar)
+            }
+            let dayStart = calendar.startOfDay(for: d.startDate)
+            if let i = days.firstIndex(where: { $0.day == dayStart }) {
+                switch d.classification {
+                case "business": days[i].business += d.miles; days[i].value += d.value
+                case "personal": days[i].personal += d.miles
+                default: days[i].unsorted += d.miles
+                }
             }
             if d.endDate <= now, last == nil || d.startDate > last!.startDate { last = d }
         }
@@ -88,7 +123,37 @@ struct WidgetSnapshot: Codable, Equatable {
                 LastDrive(startDate: $0.startDate, endDate: $0.endDate, startName: $0.startName,
                           endName: $0.endName, miles: $0.miles, classification: $0.classification,
                           value: $0.value)
-            })
+            },
+            days: days,
+            unsortedValue: unsortedValue,
+            lastRoute: last.map { thin($0.route, to: routePointsKept) })
+    }
+
+    /// Every n-th point of a flat [lat, lon, ...] list so at most `count` points remain;
+    /// the first and last points are always kept.
+    static func thin(_ flat: [Double], to count: Int) -> [Double] {
+        let n = flat.count / 2
+        guard n > count, count >= 2 else { return Array(flat.prefix(n * 2)) }
+        var out: [Double] = []
+        out.reserveCapacity(count * 2)
+        for k in 0..<count {
+            let i = Int((Double(k) * Double(n - 1) / Double(count - 1)).rounded())
+            out.append(flat[i * 2])
+            out.append(flat[i * 2 + 1])
+        }
+        return out
+    }
+
+    /// Year-to-date totals from the kept months.
+    func year(containing date: Date, calendar: Calendar = .current) -> MonthTotal {
+        let y = calendar.component(.year, from: date)
+        var t = MonthTotal(year: y, month: 0)
+        for m in months where m.year == y {
+            t.miles += m.miles
+            t.businessMiles += m.businessMiles
+            t.value += m.value
+        }
+        return t
     }
 
     /// Totals of the month `date` falls in (zeros when the app saved nothing for it).

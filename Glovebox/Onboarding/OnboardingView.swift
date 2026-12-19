@@ -2,61 +2,20 @@ import SwiftUI
 import UIKit
 import UserNotifications
 
-/// First-launch walk-through that explains each permission before iOS asks for it.
-/// Every step can be skipped, and Settings > Welcome and permissions opens it again.
-enum Onboarding {
-    static let doneKey = "onboarding.done"
-    /// While this is false the app does not raise its own notification and motion prompts,
-    /// so iOS never asks before the walk-through has explained why.
-    static var isDone: Bool { UserDefaults.standard.bool(forKey: doneKey) }
-}
-
-private struct Step {
-    let symbol: String
-    let title: String
-    let paragraphs: [String]
-    /// What stops working without it.
-    let without: String?
-}
-
-private let steps: [Step] = [
-    Step(symbol: "car.fill", title: "Welcome to Glovebox",
-         paragraphs: ["Glovebox logs your drives on its own and keeps your mileage in order for taxes.",
-                      "Everything stays on this phone. There is no account, no server and no ads.",
-                      "Next: the few things iOS will ask for, and why. Nothing is requested until you tap a button."],
-         without: nil),
-    Step(symbol: "location.fill", title: "Location: Always, with Precise on",
-         paragraphs: ["Glovebox has to notice a drive while the app is closed. That needs location set to Always, and Precise Location on to measure miles accurately.",
-                      "iOS asks in two steps: first \"Allow While Using\", then a second prompt to change it to Always. Choose Always both times. The blue status bar pill is normal while a drive is recorded."],
-         without: "With only While Using, drives are missed whenever the app isn't open. Without Precise, miles are rough. Glovebox keeps a yellow \"Tracking is off\" banner on the drive lists until this is fixed."),
-    Step(symbol: "figure.walk.motion", title: "Motion & Fitness",
-         paragraphs: ["Motion tells driving from walking, so a drive starts when you really start moving and ends when you get out and walk away.",
-                      "Only the type of movement is used (driving, walking, still). It is not health data and it never leaves the phone."],
-         without: "Drives still log, but starts and ends are slower and less exact."),
-    Step(symbol: "bell.badge.fill", title: "Notifications",
-         paragraphs: ["Used for a short note when a drive is logged, a warning if tracking stops (for example the app was swiped away), and a reminder before SideStore's 7-day signature runs out.",
-                      "Nothing is sent to anyone: these are local notifications made on this phone."],
-         without: "You won't hear that tracking stopped or that the app is about to expire, so you could lose days of drives without knowing."),
-    Step(symbol: "ellipsis.circle.fill", title: "Asked later, only if you use it",
-         paragraphs: ["Calendar: only if you turn on calendar matching, to suggest Business when a drive ends near an appointment. Glovebox only reads events.",
-                      "Camera and Photos: only when you add a receipt or odometer photo. Photos stay on this phone.",
-                      "Contacts: picking a client uses Apple's own picker, so no permission is needed. Files: you pick a folder for reports and backups once."],
-         without: nil),
-    Step(symbol: "externaldrive.fill.badge.checkmark", title: "Two things to keep it healthy",
-         paragraphs: ["Refresh in SideStore every 7 days. Glovebox reminds you a day and a few hours before it runs out.",
-                      "Make a backup now and then (Settings > Backup and restore) and keep the file in iCloud Drive or on a computer. Data lives only on this phone, so a backup is the only copy.",
-                      "You can open this guide again from Settings."],
-         without: nil),
-]
-
+/// First-launch walk-through: what Glovebox does, how sorting works, and each permission
+/// explained before iOS asks for it. Every step can be skipped; Settings opens it again.
 struct OnboardingView: View {
     var onFinish: () -> Void
     @ObservedObject private var tracker = DriveTracker.shared
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var index = 0
+    @State private var forward = true
     @State private var notifications: UNAuthorizationStatus = .notDetermined
+    @State private var showRestore = false
 
-    private var step: Step { steps[index] }
+    private let steps = OnboardingStep.all
+    private var step: OnboardingStep { steps[index] }
     private var isLast: Bool { index == steps.count - 1 }
 
     private var locationIssue: HealthIssue? {
@@ -66,62 +25,120 @@ struct OnboardingView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                Text("Step \(index + 1) of \(steps.count)").font(.footnote).foregroundStyle(.secondary)
-                Spacer()
-                Button("Skip setup") { finish() }
-                    .font(.subheadline.weight(.semibold))
-                    .frame(minHeight: 44)
+            topBar
+            ZStack {
+                page
+                    .id(index)
+                    .transition(reduceMotion ? .opacity : .push(from: forward ? .trailing : .leading))
             }
-            .padding(.horizontal)
-
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    Image(systemName: step.symbol)
-                        .font(.system(size: 44)).foregroundStyle(Color.businessBright)
-                        .accessibilityHidden(true)
-                    Text(step.title).font(.display(28)).accessibilityAddTraits(.isHeader)
-                    ForEach(step.paragraphs, id: \.self) { Text($0).font(.body) }
-                    if let without = step.without {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("If you skip it").font(.subheadline.weight(.bold)).foregroundStyle(Color.personal)
-                            Text(without).font(.subheadline)
-                        }
-                        .padding(12)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color.card, in: RoundedRectangle(cornerRadius: 12))
-                        .accessibilityElement(children: .combine)
-                    }
-                    statusRow
-                }
-                .padding()
-            }
-
-            VStack(spacing: 8) {
-                if let action = action {
-                    Button(action.title) { action.run() }
-                        .buttonStyle(.borderedProminent)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .accessibilityHint(action.hint)
-                }
-                if action == nil || isLast {
-                    Button(isLast ? "Start using Glovebox" : "Next") { advance() }
-                        .buttonStyle(.borderedProminent)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                } else {
-                    Button("Not now") { advance() }
-                        .buttonStyle(.bordered)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                }
-            }
-            .padding()
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .clipped()
+            buttons
         }
-        .background(Color.asphalt)
+        .background(GB.asphalt.ignoresSafeArea())
+        .preferredColorScheme(.dark)
+        .sensoryFeedback(.impact(weight: .light), trigger: index)
         .task { await refreshNotifications() }
         .onAppear { tracker.refreshHealth() }
         .onChange(of: scenePhase) { _, p in
             if p == .active { tracker.refreshHealth(); Task { await refreshNotifications() } }
         }
+        .sheet(isPresented: $showRestore) { NavigationStack { BackupView() } }
+    }
+
+    // MARK: Parts
+
+    private var topBar: some View {
+        VStack(spacing: 10) {
+            HStack {
+                if index > 0 {
+                    Button("Back", systemImage: "chevron.left") { go(-1) }
+                        .labelStyle(.iconOnly)
+                        .font(.system(size: 17, weight: .semibold))
+                        .frame(width: 44, height: 44)
+                        .transition(.opacity)
+                }
+                Spacer()
+                Button("Skip setup", action: finish)
+                    .font(GBType.text(.subheadline, .semibold))
+                    .foregroundStyle(GB.mute)
+                    .frame(minHeight: 44)
+            }
+            .frame(height: 44)
+            ProgressSegments(count: steps.count, current: index)
+                .accessibilityElement()
+                .accessibilityLabel("Step \(index + 1) of \(steps.count)")
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 4)
+        .foregroundStyle(GB.paper)
+        .animation(GBMotion.tap, value: index)
+    }
+
+    private var page: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                OnboardingArtView(art: step.art)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 230)
+                    .padding(.top, 18)
+                    .padding(.bottom, 6)
+
+                Text(step.title)
+                    .font(GBType.display(30, .black))
+                    .foregroundStyle(GB.paper)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+
+                ForEach(step.paragraphs, id: \.self) {
+                    Text($0)
+                        .font(GBType.text(.body))
+                        .foregroundStyle(GB.fog)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                if let without = step.without {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("If you skip it").gbLabel(11, color: GB.yellow)
+                        Text(without).font(GBType.text(.subheadline)).foregroundStyle(GB.fog)
+                    }
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(GB.card, in: RoundedRectangle(cornerRadius: 16))
+                    .accessibilityElement(children: .combine)
+                }
+
+                statusChip
+
+                if index == 0 {
+                    Button("Coming from a backup? Restore it", systemImage: "arrow.down.doc") { showRestore = true }
+                        .font(GBType.text(.subheadline, .semibold))
+                        .foregroundStyle(GB.greenInk)
+                        .frame(minHeight: 44)
+                }
+            }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 16)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+    }
+
+    private var buttons: some View {
+        VStack(spacing: 10) {
+            if let action {
+                Button(action.title, action: action.run)
+                    .buttonStyle(PrimaryButtonStyle())
+                    .accessibilityHint(action.hint)
+                Button(isLast ? "Start using Glovebox" : "Not now") { go(1) }
+                    .buttonStyle(SecondaryButtonStyle())
+            } else {
+                Button(isLast ? "Start using Glovebox" : (index == 0 ? "Get started" : "Next")) { go(1) }
+                    .buttonStyle(PrimaryButtonStyle())
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.bottom, 12)
+        .animation(GBMotion.tap, value: action?.title)
     }
 
     // MARK: Per-step action and status
@@ -133,16 +150,16 @@ struct OnboardingView: View {
     }
 
     private var action: StepAction? {
-        switch index {
-        case 1:
+        switch step.permission {
+        case .location:
             guard let issue = locationIssue else { return nil }
             return StepAction(title: issue.fix == .openSettings ? "Open Settings" : "Allow location",
                               hint: "iOS will ask next, or Settings opens") { tracker.askLocation() }
-        case 2:
+        case .motion:
             guard let issue = motionIssue else { return nil }
             return StepAction(title: issue.fix == .openSettings ? "Open Settings" : "Allow Motion & Fitness",
                               hint: "iOS will ask next, or Settings opens") { tracker.fix(issue) }
-        case 3:
+        case .notifications:
             switch notifications {
             case .notDetermined:
                 return StepAction(title: "Allow notifications", hint: "iOS will ask next") {
@@ -158,45 +175,40 @@ struct OnboardingView: View {
                 }
             default: return nil
             }
-        default: return nil
+        case .none:
+            return nil
         }
     }
 
-    @ViewBuilder private var statusRow: some View {
-        switch index {
-        case 1:
-            if let issue = locationIssue {
-                status("exclamationmark.circle.fill", issue.title, color: .personal)
-            } else {
-                status("checkmark.circle.fill", "On: Always and Precise", color: .businessBright)
-            }
-        case 2:
-            if let issue = motionIssue { status("exclamationmark.circle.fill", issue.title, color: .personal) }
-            else { status("checkmark.circle.fill", "On", color: .businessBright) }
-        case 3:
+    @ViewBuilder private var statusChip: some View {
+        switch step.permission {
+        case .location:
+            if let issue = locationIssue { StatusChip(on: false, text: issue.title) }
+            else { StatusChip(on: true, text: "On: Always and Precise") }
+        case .motion:
+            if let issue = motionIssue { StatusChip(on: false, text: issue.title) }
+            else { StatusChip(on: true, text: "On") }
+        case .notifications:
             switch notifications {
-            case .authorized, .provisional, .ephemeral: status("checkmark.circle.fill", "On", color: .businessBright)
-            case .denied: status("exclamationmark.circle.fill", "Off in Settings", color: .personal)
-            default: status("circle.dashed", "Not asked yet", color: .unsortedGrey)
+            case .authorized, .provisional, .ephemeral: StatusChip(on: true, text: "On")
+            case .denied: StatusChip(on: false, text: "Off in Settings")
+            default: StatusChip(on: nil, text: "Not asked yet")
             }
-        default: EmptyView()
+        case .none:
+            EmptyView()
         }
-    }
-
-    private func status(_ symbol: String, _ text: String, color: Color) -> some View {
-        Label(text, systemImage: symbol)
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(color)
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("Status: \(text)")
     }
 
     private func refreshNotifications() async {
         notifications = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
     }
 
-    private func advance() {
-        if isLast { finish() } else { index += 1 }
+    private func go(_ delta: Int) {
+        if delta > 0, isLast { finish(); return }
+        forward = delta > 0
+        withAnimation(GBMotion.pick(GBMotion.move, reduce: reduceMotion)) {
+            index = min(max(0, index + delta), steps.count - 1)
+        }
     }
 
     private func finish() {
@@ -204,5 +216,55 @@ struct OnboardingView: View {
         tracker.refreshHealth()
         RefreshReminders.reschedule()
         onFinish()
+    }
+}
+
+/// One capsule per step; finished and current ones fill in green from the left.
+private struct ProgressSegments: View {
+    let count: Int
+    let current: Int
+
+    var body: some View {
+        HStack(spacing: 5) {
+            ForEach(0..<count, id: \.self) { i in
+                Capsule()
+                    .fill(GB.line)
+                    .overlay(alignment: .leading) {
+                        Capsule()
+                            .fill(i < current ? GB.green : GB.greenInk)
+                            .scaleEffect(x: i <= current ? 1 : 0, anchor: .leading)
+                    }
+                    .frame(height: 4)
+            }
+        }
+        .animation(GBMotion.move, value: current)
+    }
+}
+
+/// "On", "Off in Settings" or "Not asked yet", with the icon bouncing when it turns on.
+private struct StatusChip: View {
+    let on: Bool?
+    let text: String
+
+    private var color: Color { on == true ? GB.greenInk : (on == false ? GB.yellow : GB.mute) }
+    private var symbol: String {
+        on == true ? "checkmark.circle.fill" : (on == false ? "exclamationmark.circle.fill" : "circle.dashed")
+    }
+
+    var body: some View {
+        Label {
+            Text(text).font(GBType.text(.subheadline, .semibold))
+        } icon: {
+            Image(systemName: symbol)
+                .contentTransition(.symbolEffect(.replace))
+                .symbolEffect(.bounce, value: on == true)
+        }
+        .foregroundStyle(color)
+        .padding(.horizontal, 12)
+        .frame(minHeight: 36)
+        .background(color.opacity(0.12), in: Capsule())
+        .animation(GBMotion.tap, value: on)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Status: \(text)")
     }
 }

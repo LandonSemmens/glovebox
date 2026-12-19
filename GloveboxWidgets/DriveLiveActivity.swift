@@ -3,55 +3,89 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-private extension Color {
-    static let gbAsphalt = Color(red: 0x17 / 255, green: 0x19 / 255, blue: 0x1C / 255)
-    static let gbCard = Color(red: 0x24 / 255, green: 0x28 / 255, blue: 0x2D / 255)
-    static let gbGreen = Color(red: 0x2F / 255, green: 0xAE / 255, blue: 0x7C / 255)
-    static let gbPaper = Color(red: 0xF3 / 255, green: 0xF5 / 255, blue: 0xF1 / 255)
-}
-
 private func milesText(_ m: Double) -> String { String(format: "%.1f", m) }
 private func moneyText(_ v: Double) -> String { String(format: "$%.2f", v) }
 
+/// "$3.19" in green once marked business, otherwise "$3.19 if business" in grey.
 private struct ValueText: View {
     let state: DriveActivityAttributes.ContentState
+    var size: CGFloat = 15
     var body: some View {
-        if state.business {
-            Text(moneyText(state.value)).foregroundStyle(Color.gbGreen)
-        } else {
-            Text("\(moneyText(state.value)) if business").foregroundStyle(.secondary)
+        HStack(spacing: 4) {
+            Text(moneyText(state.value))
+                .font(GBType.figure(size))
+                .foregroundStyle(state.business ? GB.greenInk : GB.fog)
+                .contentTransition(.numericText(value: state.value))
+            if !state.business {
+                Text("if business").font(GBType.text(.caption)).foregroundStyle(GB.mute)
+            }
+        }
+        .lineLimit(1)
+    }
+}
+
+/// Green dot with a car: the comp's "driving" badge.
+private struct DrivingBadge: View {
+    var body: some View {
+        Image(systemName: "car.fill")
+            .font(.system(size: 13, weight: .bold))
+            .foregroundStyle(GB.asphalt)
+            .frame(width: 28, height: 28)
+            .background(GB.greenInk, in: Circle())
+    }
+}
+
+/// End drive (paper) and Mark business (green), as in the comp.
+private struct DriveButtons: View {
+    let state: DriveActivityAttributes.ContentState
+    var body: some View {
+        HStack(spacing: 8) {
+            Button(intent: EndDriveIntent()) {
+                Text("End drive")
+                    .font(GBType.text(.subheadline, .bold))
+                    .frame(maxWidth: .infinity, minHeight: 40)
+                    .background(GB.paper, in: Capsule())
+                    .foregroundStyle(GB.asphalt)
+            }
+            .buttonStyle(.plain)
+            if state.business {
+                Label("Business", systemImage: "checkmark")
+                    .font(GBType.text(.subheadline, .bold))
+                    .frame(maxWidth: .infinity, minHeight: 40)
+                    .background(GB.green.opacity(0.35), in: Capsule())
+                    .foregroundStyle(GB.greenInk)
+            } else {
+                Button(intent: MarkBusinessIntent()) {
+                    Text("Mark business")
+                        .font(GBType.text(.subheadline, .bold))
+                        .frame(maxWidth: .infinity, minHeight: 40)
+                        .background(GB.green, in: Capsule())
+                        .foregroundStyle(GB.paper)
+                }
+                .buttonStyle(.plain)
+            }
         }
     }
 }
 
-private struct DriveButtons: View {
-    let state: DriveActivityAttributes.ContentState
+/// "Driving · 12:04" with "since 3:37 PM" under it.
+private struct DrivingHeader: View {
+    let context: ActivityViewContext<DriveActivityAttributes>
     var body: some View {
         HStack(spacing: 10) {
-            if state.business {
-                Label("Business", systemImage: "checkmark")
-                    .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: .infinity, minHeight: 36)
-                    .background(Color.gbGreen.opacity(0.25), in: Capsule())
-                    .foregroundStyle(Color.gbGreen)
-            } else {
-                Button(intent: MarkBusinessIntent()) {
-                    Label("Mark business", systemImage: "briefcase.fill")
-                        .font(.subheadline.weight(.semibold))
-                        .frame(maxWidth: .infinity, minHeight: 36)
-                        .background(Color.gbGreen, in: Capsule())
-                        .foregroundStyle(Color.gbAsphalt)
+            DrivingBadge()
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: 4) {
+                    Text("Driving ·").font(GBType.text(.subheadline, .bold)).foregroundStyle(GB.paper)
+                    Text(context.attributes.startedAt, style: .timer)
+                        .font(GBType.figure(14))
+                        .foregroundStyle(GB.paper)
+                        .frame(maxWidth: 70, alignment: .leading)
                 }
-                .buttonStyle(.plain)
+                Text("since \(context.attributes.startedAt.formatted(date: .omitted, time: .shortened))")
+                    .font(GBType.text(.caption))
+                    .foregroundStyle(GB.mute)
             }
-            Button(intent: EndDriveIntent()) {
-                Label("End drive", systemImage: "flag.checkered")
-                    .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: .infinity, minHeight: 36)
-                    .background(Color.gbCard, in: Capsule())
-                    .foregroundStyle(Color.gbPaper)
-            }
-            .buttonStyle(.plain)
         }
     }
 }
@@ -61,25 +95,15 @@ private struct LockScreenCard: View {
     let context: ActivityViewContext<DriveActivityAttributes>
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Label("Driving", systemImage: "car.fill")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.gbGreen)
-                Spacer()
-                Text(context.attributes.startedAt, style: .timer)
-                    .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.trailing)
-                    .frame(maxWidth: 80, alignment: .trailing)
-            }
+            DrivingHeader(context: context)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(milesText(context.state.miles))
-                    .font(.system(size: 44, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(Color.gbPaper)
-                Text("mi").font(.title3.weight(.semibold)).foregroundStyle(.secondary)
+                    .font(GBType.figure(40))
+                    .foregroundStyle(GB.paper)
+                    .contentTransition(.numericText(value: context.state.miles))
+                Text("mi").font(GBType.display(16, .bold)).foregroundStyle(GB.mute)
                 Spacer()
-                ValueText(state: context.state).font(.subheadline.weight(.semibold))
+                ValueText(state: context.state, size: 17)
             }
             DriveButtons(state: context.state)
         }
@@ -91,39 +115,50 @@ struct DriveLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: DriveActivityAttributes.self) { context in
             LockScreenCard(context: context)
-                .activityBackgroundTint(Color.gbAsphalt)
-                .activitySystemActionForegroundColor(Color.gbPaper)
+                .activityBackgroundTint(GB.asphalt)
+                .activitySystemActionForegroundColor(GB.paper)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    HStack(alignment: .firstTextBaseline, spacing: 4) {
-                        Text(milesText(context.state.miles))
-                            .font(.system(size: 34, weight: .bold, design: .rounded))
-                            .monospacedDigit()
-                        Text("mi").font(.subheadline).foregroundStyle(.secondary)
-                    }
+                    DrivingHeader(context: context)
+                        .padding(.leading, 4)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text(context.attributes.startedAt, style: .timer)
-                            .font(.subheadline.monospacedDigit())
-                            .multilineTextAlignment(.trailing)
-                            .frame(maxWidth: 70, alignment: .trailing)
-                        ValueText(state: context.state).font(.caption)
-                    }
+                    EmptyView()
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    DriveButtons(state: context.state)
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Text(milesText(context.state.miles))
+                                .font(GBType.figure(34))
+                                .foregroundStyle(GB.paper)
+                                .contentTransition(.numericText(value: context.state.miles))
+                            Text("mi").font(GBType.display(14, .bold)).foregroundStyle(GB.mute)
+                            Spacer()
+                            ValueText(state: context.state, size: 16)
+                        }
+                        DriveButtons(state: context.state)
+                    }
+                    .padding(.horizontal, 4)
                 }
             } compactLeading: {
-                Image(systemName: "car.fill").foregroundStyle(Color.gbGreen)
+                HStack(spacing: 5) {
+                    Circle().fill(GB.greenInk).frame(width: 8, height: 8)
+                    Text(milesText(context.state.miles))
+                        .font(GBType.figure(14))
+                        .foregroundStyle(GB.paper)
+                        .contentTransition(.numericText(value: context.state.miles))
+                    Text("mi").font(GBType.text(.caption2, .semibold)).foregroundStyle(GB.mute)
+                }
             } compactTrailing: {
-                Text("\(milesText(context.state.miles)) mi")
-                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                Text(moneyText(context.state.value))
+                    .font(GBType.figure(13))
+                    .foregroundStyle(context.state.business ? GB.greenInk : GB.fog)
+                    .contentTransition(.numericText(value: context.state.value))
             } minimal: {
-                Image(systemName: "car.fill").foregroundStyle(Color.gbGreen)
+                Image(systemName: "car.fill").foregroundStyle(GB.greenInk)
             }
-            .keylineTint(Color.gbGreen)
+            .keylineTint(GB.greenInk)
         }
     }
 }
