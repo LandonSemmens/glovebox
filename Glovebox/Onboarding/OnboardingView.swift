@@ -101,6 +101,11 @@ struct OnboardingView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
 
+                // Right under the title, so whether it's on never scrolls out of view.
+                if step.permission != .none {
+                    statusChip.padding(.top, -8)
+                }
+
                 ForEach(step.paragraphs, id: \.self) {
                     Text($0)
                         .font(GBType.text(.body))
@@ -118,8 +123,6 @@ struct OnboardingView: View {
                     .background(GB.card, in: RoundedRectangle(cornerRadius: 16))
                     .accessibilityElement(children: .combine)
                 }
-
-                statusChip
 
                 if index == 0 {
                     Button("Coming from a backup? Restore it", systemImage: "arrow.down.doc") { showRestore = true }
