@@ -31,11 +31,11 @@ struct TrackingBanner: View {
                 HStack(spacing: 10) {
                     Image(systemName: issue.blocking ? "location.slash.fill" : "exclamationmark.triangle.fill")
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(issue.blocking ? "Tracking is off" : issue.title).font(.subheadline.weight(.bold))
-                        Text(issue.blocking ? issue.title : "Drives may be missing. Tap for details.").font(.caption)
+                        Text(issue.blocking ? "Tracking is off" : issue.title).font(GBType.text(.subheadline, .bold))
+                        Text(issue.blocking ? issue.title : "Drives may be missing. Tap for details.").font(GBType.text(.caption))
                     }
                     Spacer()
-                    Image(systemName: "chevron.right").font(.caption)
+                    Image(systemName: "chevron.right").font(GBType.text(.caption))
                 }
                 .foregroundStyle(Color.asphalt)
                 .padding(12)
@@ -47,9 +47,9 @@ struct TrackingBanner: View {
             NavigationLink { TrackingView() } label: {
                 HStack {
                     Image(systemName: "car.fill")
-                    Text("Driving now").font(.subheadline.weight(.bold))
+                    Text("Driving now").font(GBType.text(.subheadline, .bold))
                     Spacer()
-                    Text("\(Fmt.miles(tracker.liveMiles)) mi").font(.display(17))
+                    Text("\(Fmt.miles(tracker.liveMiles)) mi").font(GBType.display(17, .extraBold))
                 }
                 .foregroundStyle(Color.paper)
                 .padding(12)
@@ -84,7 +84,7 @@ struct TrackingView: View {
             if tracker.health.isEmpty {
                 Section {
                     Text("Everything Glovebox needs is on: Always location, Precise Location and Motion & Fitness. Leave the app in the background; don't swipe it away.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(GBType.text(.footnote)).foregroundStyle(GB.mute)
                 }
                 .listRowBackground(Color.card)
             } else {
@@ -92,12 +92,12 @@ struct TrackingView: View {
                     ForEach(tracker.health) { issue in
                         VStack(alignment: .leading, spacing: 6) {
                             Label(issue.title, systemImage: issue.blocking ? "exclamationmark.octagon.fill" : "exclamationmark.triangle.fill")
-                                .font(.subheadline.weight(.semibold))
+                                .font(GBType.text(.subheadline, .semibold))
                                 .foregroundStyle(issue.blocking ? Color.red : Color.personal)
-                            Text(issue.detail).font(.footnote).foregroundStyle(.secondary)
+                            Text(issue.detail).font(GBType.text(.footnote)).foregroundStyle(GB.mute)
                             if issue.fix != .noFix {
                                 Button(issue.fix.label) { tracker.fix(issue) }
-                                    .font(.footnote.weight(.semibold))
+                                    .font(GBType.text(.footnote, .semibold))
                                     .buttonStyle(.borderless)
                             }
                         }
@@ -134,12 +134,12 @@ struct DebugLogView: View {
     var body: some View {
         List {
             Section {
-                Text(tracker.stateSummary).font(.caption.monospaced())
+                Text(tracker.stateSummary).font(GBType.figure(12, bold: false))
             }
             .listRowBackground(Color.card)
             Section("Newest first") {
                 ForEach(Array(log.lines.reversed().enumerated()), id: \.offset) { item in
-                    Text(item.element).font(.caption2.monospaced())
+                    Text(item.element).font(GBType.figure(11, bold: false))
                 }
             }
             .listRowBackground(Color.card)

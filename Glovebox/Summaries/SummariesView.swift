@@ -114,8 +114,10 @@ private struct MonthCompareCard: View {
     let isCurrent: Bool
 
     private var change: Int? {
-        guard let a = against, a.milesTenths > 0 else { return nil }
-        return Int(((Double(totals.milesTenths) - Double(a.milesTenths)) / Double(a.milesTenths) * 100).rounded())
+        // Only when last month had enough driving for a percentage to mean something.
+        guard let a = against, a.milesTenths >= 500 else { return nil }
+        let c = Int(((Double(totals.milesTenths) - Double(a.milesTenths)) / Double(a.milesTenths) * 100).rounded())
+        return abs(c) <= 300 ? c : nil
     }
 
     var body: some View {

@@ -42,7 +42,7 @@ private struct ScreenshotDriver: ViewModifier {
     }
 
     private func run() async {
-        guard let screen = Self.screen else { return }
+        guard let screen = Self.screen, screen != "onboarding" else { return }
         Store.bootstrap(ctx)
         if ((try? ctx.fetchCount(FetchDescriptor<Drive>())) ?? 0) == 0 {
             await SampleDrives.load(ctx)

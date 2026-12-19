@@ -36,17 +36,17 @@ struct VehicleDetailView: View {
                 if !readings.contains(where: { Calendar.current.component(.year, from: $0.date) == year }) {
                     Label("No reading for \(String(year)) yet. Take one at the start of each year for your tax records.",
                           systemImage: "exclamationmark.circle")
-                        .font(.caption).foregroundStyle(Color.personal)
+                        .font(GBType.text(.caption)).foregroundStyle(Color.personal)
                 }
                 ForEach(readings) { r in
                     Button { editing = r } label: {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("\(OdometerEntry.text(r.reading)) mi").foregroundStyle(Color.paper)
-                                Text(r.date.formatted(date: .abbreviated, time: .omitted)).font(.caption).foregroundStyle(.secondary)
+                                Text(r.date.formatted(date: .abbreviated, time: .omitted)).font(GBType.text(.caption)).foregroundStyle(GB.mute)
                             }
                             Spacer()
-                            if !r.photoFile.isEmpty { Image(systemName: "camera.fill").foregroundStyle(.secondary).accessibilityLabel("Has photo") }
+                            if !r.photoFile.isEmpty { Image(systemName: "camera.fill").foregroundStyle(GB.mute).accessibilityLabel("Has photo") }
                         }
                     }
                 }
@@ -88,7 +88,7 @@ struct VehicleDetailView: View {
     }
 
     private func row(_ title: String, _ value: String) -> some View {
-        HStack { Text(title); Spacer(); Text(value).foregroundStyle(.secondary) }
+        HStack { Text(title); Spacer(); Text(value).foregroundStyle(GB.mute) }
     }
 }
 
@@ -111,7 +111,7 @@ struct OdometerEditorView: View {
                 HStack {
                     Text("Odometer")
                     TextField("45210", text: $text).keyboardType(.decimalPad).multilineTextAlignment(.trailing)
-                    Text("mi").foregroundStyle(.secondary)
+                    Text("mi").foregroundStyle(GB.mute)
                 }
             } footer: { Text("A reading on or near January 1st gives your yearly report its starting odometer.") }
             Section("Photo") { PhotoField(title: "Odometer", file: $photo) }

@@ -39,7 +39,7 @@ struct MoveEndpointView: View {
                         MapPolyline(coordinates: p.points.map(\.coordinate)).stroke(Color.businessBright, lineWidth: 5)
                     }
                     if let first = points.first { Marker("Start", systemImage: "circle.fill", coordinate: first.coordinate).tint(.white) }
-                    if let last = points.last { Marker("End", systemImage: "flag.fill", coordinate: last.coordinate).tint(Color.personal) }
+                    if let last = points.last { Marker("End", systemImage: "flag.fill", coordinate: last.coordinate).tint(GB.yellow) }
                 }
                 .mapStyle(.standard(pointsOfInterest: .excludingAll))
                 .onMapCameraChange(frequency: .continuous) { context in center = context.region.center }
@@ -57,9 +57,9 @@ struct MoveEndpointView: View {
                         HStack {
                             Text("Miles")
                             Spacer()
-                            Text("\(Fmt.miles(drive.miles)) → \(Fmt.miles(p.miles))").font(.display(17))
+                            Text("\(Fmt.miles(drive.miles)) → \(Fmt.miles(p.miles))").font(GBType.display(17, .extraBold))
                         }
-                        Text(explain(p)).font(.caption).foregroundStyle(.secondary)
+                        Text(explain(p)).font(GBType.text(.caption)).foregroundStyle(GB.mute)
                     } footer: {
                         Text("Drag the map so the target sits where the drive really \(which == .end ? "ended" : "started"). The \(which == .end ? "end" : "start") name is looked up again.")
                     }

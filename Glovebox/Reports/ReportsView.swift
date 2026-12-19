@@ -53,9 +53,9 @@ struct ReportsView: View {
             Section {
                 Button { makeReport() } label: {
                     Label("Make report", systemImage: "doc.text")
-                        .font(.headline).frame(maxWidth: .infinity)
+                        .font(GBType.text(.headline, .semibold)).frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.borderedProminent).tint(GB.green)
                 .listRowBackground(Color.clear)
             }
 
@@ -94,8 +94,8 @@ struct ReportsView: View {
                 if autoOn, !folderName.isEmpty {
                     Button("Save last month now") { saveLastMonthNow() }
                 }
-                if let n = savedNote { Text(n).font(.footnote).foregroundStyle(.secondary) }
-                if !autoStatus.isEmpty { Text(autoStatus).font(.footnote).foregroundStyle(.secondary) }
+                if let n = savedNote { Text(n).font(GBType.text(.footnote)).foregroundStyle(GB.mute) }
+                if !autoStatus.isEmpty { Text(autoStatus).font(GBType.text(.footnote)).foregroundStyle(GB.mute) }
             } header: {
                 Text("Monthly auto-save")
             } footer: {
@@ -143,12 +143,12 @@ struct ReportResultView: View {
         VStack(spacing: 0) {
             PDFPreview(data: files.pdf)
             VStack(spacing: 10) {
-                if let message { Text(message).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center) }
+                if let message { Text(message).font(GBType.text(.footnote)).foregroundStyle(GB.mute).multilineTextAlignment(.center) }
                 Button { save() } label: {
                     Label(folderName.isEmpty ? "Choose a folder to save" : "Save to \(folderName)", systemImage: "folder.badge.plus")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.borderedProminent).tint(GB.green)
                 HStack(spacing: 10) {
                     ShareLink(item: files.pdfURL) { Label("Share PDF", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity) }
                     ShareLink(item: files.csvURL) { Label("Share CSV", systemImage: "tablecells").frame(maxWidth: .infinity) }

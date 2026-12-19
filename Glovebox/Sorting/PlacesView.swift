@@ -19,14 +19,14 @@ struct PlacesView: View {
         List {
             if places.isEmpty {
                 Text("No places yet. Name your office, home, a client's shop or a job site, and drives that end there will show its name and can sort themselves.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(GB.mute)
                     .listRowBackground(Color.card)
             }
             ForEach(places) { p in
                 NavigationLink { PlaceEditorView(place: p) } label: {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(p.name).font(.subheadline.weight(.semibold))
-                        Text(subtitle(p)).font(.caption).foregroundStyle(.secondary)
+                        Text(p.name).font(GBType.text(.subheadline, .semibold))
+                        Text(subtitle(p)).font(GBType.text(.caption)).foregroundStyle(GB.mute)
                     }
                 }
                 .listRowBackground(Color.card)
@@ -84,7 +84,7 @@ struct PlaceEditorView: View {
         Form {
             Section("Place") {
                 TextField("Name (Office, Smith & Co, Job site)", text: $name)
-                if !address.isEmpty { Text(address).font(.caption).foregroundStyle(.secondary) }
+                if !address.isEmpty { Text(address).font(GBType.text(.caption)).foregroundStyle(GB.mute) }
             }
 
             Section {
@@ -98,7 +98,7 @@ struct PlaceEditorView: View {
                     Button { choose(item) } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(item.name ?? "Place").foregroundStyle(Color.paper)
-                            Text(item.placemark.title ?? "").font(.caption).foregroundStyle(.secondary)
+                            Text(item.placemark.title ?? "").font(GBType.text(.caption)).foregroundStyle(GB.mute)
                         }
                     }
                 }

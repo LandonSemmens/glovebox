@@ -6,12 +6,30 @@ import MapKit
 struct DriveRouteMap: View {
     let points: [GeoPoint]
     let stops: [RouteStop]
-    var interactive = false
-    var drawsIn = true
+    let interactive: Bool
+    let drawsIn: Bool
 
-    @State private var camera: MapCameraPosition = .automatic
+    @State private var camera: MapCameraPosition
     @State private var shown = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(points: [GeoPoint], stops: [RouteStop], interactive: Bool = false, drawsIn: Bool = true) {
+        self.points = points
+        self.stops = stops
+        self.interactive = interactive
+        self.drawsIn = drawsIn
+        // Frame the whole route from the start, before it draws in, with room around it.
+        _camera = State(initialValue: Self.framing(points))
+    }
+
+    private static func framing(_ points: [GeoPoint]) -> MapCameraPosition {
+        guard let minLat = points.map(\.lat).min(), let maxLat = points.map(\.lat).max(),
+              let minLon = points.map(\.lon).min(), let maxLon = points.map(\.lon).max() else { return .automatic }
+        let center = CLLocationCoordinate2D(latitude: (minLat + maxLat) / 2, longitude: (minLon + maxLon) / 2)
+        let span = MKCoordinateSpan(latitudeDelta: max((maxLat - minLat) * 1.45, 0.006),
+                                    longitudeDelta: max((maxLon - minLon) * 1.45, 0.006))
+        return .region(MKCoordinateRegion(center: center, span: span))
+    }
 
     private var coords: [CLLocationCoordinate2D] {
         points.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }

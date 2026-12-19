@@ -28,11 +28,11 @@ struct UndoBanner: View {
                 HStack(spacing: 12) {
                     Image(systemName: b.offersUndo ? "checkmark.circle.fill" : "arrow.uturn.backward.circle.fill")
                         .foregroundStyle(Color.businessBright)
-                    Text(b.text).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    Text(b.text).font(GBType.text(.subheadline, .semibold)).lineLimit(1)
                     Spacer()
                     if b.offersUndo {
                         Button("Undo") { history.undo(ctx) }
-                            .font(.subheadline.weight(.bold))
+                            .font(GBType.text(.subheadline, .bold))
                             .foregroundStyle(Color.personal)
                     }
                 }

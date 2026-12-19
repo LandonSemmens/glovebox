@@ -33,7 +33,7 @@ struct SplitDriveView: View {
                         Text(drive.route?.times.isEmpty == false
                              ? "No pauses found on this drive. Tap the map or use the slider to pick where to split."
                              : "This drive was saved before Glovebox kept times along the route, so pauses can't be found. Tap the map or use the slider.")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(GBType.text(.caption)).foregroundStyle(GB.mute)
                     }
                     ForEach(Array(stops.enumerated()), id: \.offset) { i, s in
                         Button { pick(s) } label: {
@@ -42,7 +42,7 @@ struct SplitDriveView: View {
                                 VStack(alignment: .leading) {
                                     Text("Stopped \(minutes(s.duration))").foregroundStyle(Color.paper)
                                     Text("\(s.arrive.formatted(date: .omitted, time: .shortened)) to \(s.leave.formatted(date: .omitted, time: .shortened))")
-                                        .font(.caption).foregroundStyle(.secondary)
+                                        .font(GBType.text(.caption)).foregroundStyle(GB.mute)
                                 }
                                 Spacer()
                                 if endFirst == s.arriveIndex, startSecond == s.leaveIndex {
@@ -58,7 +58,7 @@ struct SplitDriveView: View {
                         Slider(value: Binding(get: { Double(endFirst) },
                                               set: { let i = Int($0.rounded()); endFirst = i; startSecond = i }),
                                in: 1...Double(points.count - 2), step: 1)
-                        Text("Or tap the route on the map.").font(.caption).foregroundStyle(.secondary)
+                        Text("Or tap the route on the map.").font(GBType.text(.caption)).foregroundStyle(GB.mute)
                     } header: { Text("Any point") }
                 }
 
@@ -101,15 +101,15 @@ struct SplitDriveView: View {
                 }
                 ForEach(Array(stops.enumerated()), id: \.offset) { i, s in
                     Annotation("Stop \(i + 1)", coordinate: CLLocationCoordinate2D(latitude: s.lat, longitude: s.lon)) {
-                        Text("\(i + 1)").font(.caption2.weight(.bold)).foregroundStyle(Color.asphalt)
+                        Text("\(i + 1)").font(GBType.label(10)).foregroundStyle(Color.asphalt)
                             .frame(width: 20, height: 20).background(Color.personal, in: Circle())
                     }
                 }
                 if let first = points.first { Marker("Start", systemImage: "circle.fill", coordinate: first.coordinate).tint(.white) }
-                if let last = points.last { Marker("End", systemImage: "flag.fill", coordinate: last.coordinate).tint(Color.personal) }
+                if let last = points.last { Marker("End", systemImage: "flag.fill", coordinate: last.coordinate).tint(GB.yellow) }
                 if points.indices.contains(endFirst) {
                     Annotation("Split here", coordinate: points[endFirst].coordinate) {
-                        Image(systemName: "scissors").font(.caption.weight(.bold)).foregroundStyle(Color.asphalt)
+                        Image(systemName: "scissors").font(GBType.text(.caption, .bold)).foregroundStyle(Color.asphalt)
                             .frame(width: 28, height: 28).background(Color.paper, in: Circle())
                     }
                 }
@@ -129,7 +129,7 @@ struct SplitDriveView: View {
             Image(systemName: "\(n).square.fill").foregroundStyle(color)
             Text("\(from.formatted(date: .omitted, time: .shortened)) to \(to.formatted(date: .omitted, time: .shortened))")
             Spacer()
-            Text("\(Fmt.miles(miles)) mi").font(.display(16))
+            Text("\(Fmt.miles(miles)) mi").font(GBType.display(16, .extraBold))
         }
     }
 

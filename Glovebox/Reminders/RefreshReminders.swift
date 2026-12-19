@@ -97,9 +97,9 @@ struct RefreshReminderView: View {
                     let days = RefreshReminder.daysLeft(until: e.date, now: .now)
                     LabeledContent("Signature runs out", value: e.date.formatted(date: .abbreviated, time: .shortened))
                     LabeledContent("Time left", value: days < 0 ? "Expired" : days == 0 ? "Under a day" : "\(days) day\(days == 1 ? "" : "s")")
-                    Text("Worked out \(RefreshReminders.sourceText(e.source)).").font(.footnote).foregroundStyle(.secondary)
+                    Text("Worked out \(RefreshReminders.sourceText(e.source)).").font(GBType.text(.footnote)).foregroundStyle(GB.mute)
                 } else {
-                    Text("Nothing to refresh: this build is not signed for 7 days.").foregroundStyle(.secondary)
+                    Text("Nothing to refresh: this build is not signed for 7 days.").foregroundStyle(GB.mute)
                 }
             } header: { Text("This build") }
             .listRowBackground(Color.card)
@@ -108,7 +108,7 @@ struct RefreshReminderView: View {
                 Toggle("Remind me before it expires", isOn: $on)
                 if on, notifications == .denied {
                     Text("Notifications are off for Glovebox, so reminders can't show. Turn them on in Settings > Glovebox > Notifications.")
-                        .font(.footnote).foregroundStyle(Color.personal)
+                        .font(GBType.text(.footnote)).foregroundStyle(Color.personal)
                 }
             } footer: {
                 Text("Reminders come about a day before and a few hours before it runs out, and once after if it does (never between 10 pm and 8 am). They are local notifications, so they work without a network.")

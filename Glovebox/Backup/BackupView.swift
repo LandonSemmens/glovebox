@@ -36,9 +36,9 @@ struct BackupView: View {
                 .disabled(busy)
                 if let made {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(made.url.lastPathComponent).font(.subheadline.weight(.semibold))
+                        Text(made.url.lastPathComponent).font(GBType.text(.subheadline, .semibold))
                         Text("\(made.counts.summary) · \(ByteCountFormatter.string(fromByteCount: Int64(made.data.count), countStyle: .file))")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(GBType.text(.caption)).foregroundStyle(GB.mute)
                     }
                     .accessibilityElement(children: .combine)
                     Button { exporting = true } label: { Label("Save to Files…", systemImage: "folder") }
@@ -66,11 +66,11 @@ struct BackupView: View {
                         if let last = AutoBackup.last {
                             LabeledContent("Last backup", value: last.formatted(date: .abbreviated, time: .shortened))
                         }
-                        if !autoStatus.isEmpty { Text(autoStatus).font(.footnote).foregroundStyle(.secondary) }
+                        if !autoStatus.isEmpty { Text(autoStatus).font(GBType.text(.footnote)).foregroundStyle(GB.mute) }
                         Button("Back up to this folder now") { Task { await autoNow() } }.disabled(busy)
                     } else {
                         Text("Choose a Files folder under Reports first. Automatic backups go into the same folder.")
-                            .font(.footnote).foregroundStyle(Color.personal)
+                            .font(GBType.text(.footnote)).foregroundStyle(Color.personal)
                         NavigationLink("Reports and saved folder") { ReportsView() }
                     }
                 }

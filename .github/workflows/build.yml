@@ -82,17 +82,22 @@ jobs:
           for p in location-always motion calendar; do xcrun simctl privacy "$UDID" grant $p com.glovebox.app || true; done
           mkdir -p shots
           shot() {
-            xcrun simctl launch --terminate-running-process "$UDID" com.glovebox.app $2 -screen "$1"
-            sleep $3
-            xcrun simctl io "$UDID" screenshot "shots/$1.png"
+            name=$1; wait=$2; shift 2
+            xcrun simctl launch --terminate-running-process "$UDID" com.glovebox.app "$@"
+            sleep $wait
+            xcrun simctl io "$UDID" screenshot "shots/$name.png"
           }
-          shot onboarding "" 6
-          shot tosort "-onboarding.done YES" 25
-          shot drives "-onboarding.done YES" 8
-          shot detail "-onboarding.done YES" 9
-          shot map "-onboarding.done YES" 9
-          shot summaries "-onboarding.done YES" 8
-          shot settings "-onboarding.done YES" 8
+          shot onboarding 7 -screen onboarding
+          shot onboarding-swipe 7 -screen onboarding -onboardingStep 1
+          shot onboarding-location 7 -screen onboarding -onboardingStep 2
+          # Skip the welcome and the notification prompt it would have explained.
+          DONE="-onboarding.done YES -notify.drives.enabled <false/>"
+          shot tosort 25 -screen tosort $DONE
+          shot drives 8 -screen drives $DONE
+          shot detail 9 -screen detail $DONE
+          shot map 9 -screen map $DONE
+          shot summaries 8 -screen summaries $DONE
+          shot settings 8 -screen settings $DONE
           ls -l shots
       - uses: actions/upload-artifact@v4
         if: always()

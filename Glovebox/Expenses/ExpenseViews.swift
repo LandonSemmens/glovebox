@@ -17,13 +17,13 @@ struct DriveExpensesSection: View {
                         Image(systemName: e.kind.symbol).foregroundStyle(Color.businessBright).frame(width: 24)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(e.kind.label).foregroundStyle(Color.paper)
-                            if !e.note.isEmpty { Text(e.note).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+                            if !e.note.isEmpty { Text(e.note).font(GBType.text(.caption)).foregroundStyle(GB.mute).lineLimit(1) }
                         }
                         Spacer()
                         if !e.receiptFile.isEmpty {
-                            Image(systemName: "doc.text.image").foregroundStyle(.secondary).accessibilityLabel("Has receipt")
+                            Image(systemName: "doc.text.image").foregroundStyle(GB.mute).accessibilityLabel("Has receipt")
                         }
-                        Text(Fmt.money(e.amount)).font(.display(16)).foregroundStyle(Color.paper)
+                        Text(Fmt.money(e.amount)).font(GBType.display(16, .extraBold)).foregroundStyle(Color.paper)
                     }
                 }
             }

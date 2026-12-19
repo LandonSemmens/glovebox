@@ -36,8 +36,8 @@ struct DriveEditorView: View {
             if let d = drive, d.hasSuggestion {
                 Section {
                     VStack(alignment: .leading, spacing: 4) {
-                        Label(suggestionTitle(d), systemImage: "sparkles").font(.subheadline.weight(.semibold))
-                        Text(d.suggestionReason).font(.caption).foregroundStyle(.secondary)
+                        Label(suggestionTitle(d), systemImage: "sparkles").font(GBType.text(.subheadline, .semibold))
+                        Text(d.suggestionReason).font(GBType.text(.caption)).foregroundStyle(GB.mute)
                     }
                     Button("Confirm") {
                         EditHistory.shared.perform("Confirmed suggestion", [d]) { Store.accept(d, in: ctx) }
@@ -47,7 +47,7 @@ struct DriveEditorView: View {
             } else if let d = drive, d.autoSorted, !d.suggestionReason.isEmpty {
                 Section {
                     Text("Sorted automatically: \(d.suggestionReason). Change it below if it is wrong.")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(GBType.text(.caption)).foregroundStyle(GB.mute)
                 }
             }
             if let c = drive?.route?.coordinates, c.count >= 4 {
@@ -59,14 +59,14 @@ struct DriveEditorView: View {
             Section("When") {
                 DatePicker("Start", selection: $start)
                 DatePicker("End", selection: $end)
-                if end < start { Text("End must be after start.").font(.caption).foregroundStyle(.red) }
+                if end < start { Text("End must be after start.").font(GBType.text(.caption)).foregroundStyle(.red) }
             }
             Section("Where") {
                 TextField("From", text: $startName)
                 TextField("To", text: $endName)
                 if let c = drive?.route?.coordinates, c.count >= 4 {
                     if let p = drive?.endPlace {
-                        Label("Ended at your place \"\(p.name)\"", systemImage: "mappin.circle.fill").font(.caption).foregroundStyle(.secondary)
+                        Label("Ended at your place \"\(p.name)\"", systemImage: "mappin.circle.fill").font(GBType.text(.caption)).foregroundStyle(GB.mute)
                     } else {
                         Button { showPlace = true } label: { Label("Name where this drive ended", systemImage: "mappin.and.ellipse") }
                     }
@@ -82,7 +82,7 @@ struct DriveEditorView: View {
                 }))
                 if roundTrip {
                     Text("Return leg included: \(Fmt.miles((miles ?? 0) / 2)) mi each way. Reports show \"\(RoundTrip.label(endName))\".")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(GBType.text(.caption)).foregroundStyle(GB.mute)
                 }
             }
             Section("Purpose") {
@@ -116,7 +116,7 @@ struct DriveEditorView: View {
             } else {
                 Section("Expenses") {
                     Text("Save the drive first, then add parking, tolls or gas with a receipt photo.")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(GBType.text(.caption)).foregroundStyle(GB.mute)
                 }
             }
             Section("Notes") {

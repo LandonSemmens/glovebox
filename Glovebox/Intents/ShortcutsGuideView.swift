@@ -14,16 +14,16 @@ struct ShortcutsGuideView: View {
         List {
             Section {
                 Text("A drive that starts when you get in your car is logged from the first foot, and rides in other people's cars never get logged.")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(GBType.text(.footnote)).foregroundStyle(GB.mute)
             }
             .listRowBackground(Color.card)
             Section("Steps") {
                 ForEach(Array(steps.enumerated()), id: \.offset) { i, step in
                     HStack(alignment: .top, spacing: 12) {
-                        Text("\(i + 1)").font(.display(17)).foregroundStyle(Color.businessBright).frame(width: 18)
+                        Text("\(i + 1)").font(GBType.display(17, .extraBold)).foregroundStyle(Color.businessBright).frame(width: 18)
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(step.0).font(.subheadline.weight(.semibold))
-                            Text(step.1).font(.footnote).foregroundStyle(.secondary)
+                            Text(step.0).font(GBType.text(.subheadline, .semibold))
+                            Text(step.1).font(GBType.text(.footnote)).foregroundStyle(GB.mute)
                         }
                     }
                     .padding(.vertical, 2)
@@ -35,7 +35,7 @@ struct ShortcutsGuideView: View {
                 Text("Turn the live card off in Settings if you don't want it. Tracking keeps running either way.")
                 Text("Glovebox can't start the live card on its own for a drive it finds in the background. You get a notification instead; tap it to open the live drive.")
             }
-            .font(.footnote)
+            .font(GBType.text(.footnote))
             .listRowBackground(Color.card)
         }
         .asphalt()

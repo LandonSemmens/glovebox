@@ -45,7 +45,7 @@ struct SortingSettingsView: View {
                             let on = WorkSchedule(daysMask: workDays).isWorkDay(d)
                             Button { workDays = WorkSchedule.setting(d, on: !on, in: workDays) } label: {
                                 Text(dayLetters[d] ?? "")
-                                    .font(.subheadline.weight(.bold))
+                                    .font(GBType.text(.subheadline, .bold))
                                     .frame(width: 34, height: 34)
                                     .background(on ? Color.businessBright : Color.asphalt, in: Circle())
                                     .foregroundStyle(on ? Color.asphalt : Color.paper)
@@ -77,7 +77,7 @@ struct SortingSettingsView: View {
 
             Section {
                 Toggle("Match calendar events", isOn: $calendarOn)
-                if !calendarMessage.isEmpty { Text(calendarMessage).font(.caption).foregroundStyle(Color.personal) }
+                if !calendarMessage.isEmpty { Text(calendarMessage).font(GBType.text(.caption)).foregroundStyle(Color.personal) }
             } header: {
                 Text("Calendar")
             } footer: {
@@ -97,10 +97,10 @@ struct SortingSettingsView: View {
             Section {
                 NavigationLink {
                     PlacesView()
-                } label: { HStack { Text("Named places"); Spacer(); Text("\(places.count)").foregroundStyle(.secondary) } }
+                } label: { HStack { Text("Named places"); Spacer(); Text("\(places.count)").foregroundStyle(GB.mute) } }
                 NavigationLink {
                     ClientsView()
-                } label: { HStack { Text("Clients"); Spacer(); Text("\(clients.count)").foregroundStyle(.secondary) } }
+                } label: { HStack { Text("Clients"); Spacer(); Text("\(clients.count)").foregroundStyle(GB.mute) } }
             } header: {
                 Text("Places and clients")
             } footer: {
@@ -124,7 +124,7 @@ struct SortingSettingsView: View {
                 .disabled(rechecking || !suggest)
                 if let n = rechecked {
                     Text(n == 0 ? "No suggestions for the drives in To sort." : "\(n) drive\(n == 1 ? "" : "s") in To sort now carry a suggestion.")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(GBType.text(.caption)).foregroundStyle(GB.mute)
                 }
             } footer: {
                 Text("Run this after changing rules, adding a place or a client.")
@@ -156,14 +156,14 @@ struct FrequentDrivesView: View {
         List {
             if loaded && clusters.isEmpty {
                 Text("No repeat routes yet. Sort a few drives and the routes you drive twice or more show up here.")
-                    .foregroundStyle(.secondary).listRowBackground(Color.card)
+                    .foregroundStyle(GB.mute).listRowBackground(Color.card)
             }
             ForEach(Array(clusters.enumerated()), id: \.offset) { _, c in
                 VStack(alignment: .leading, spacing: 3) {
                     Text("\(c.startName.isEmpty ? "Start" : c.startName) ⇄ \(c.endName.isEmpty ? "End" : c.endName)")
-                        .font(.subheadline.weight(.semibold)).lineLimit(1)
+                        .font(GBType.text(.subheadline, .semibold)).lineLimit(1)
                     Text("\(c.count) drives · \(Fmt.miles(c.miles)) mi · \(summary(c))")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(GBType.text(.caption)).foregroundStyle(GB.mute)
                 }
                 .listRowBackground(Color.card)
             }
@@ -216,14 +216,14 @@ struct ClientsView: View {
             .listRowBackground(Color.card)
 
             Section("Clients") {
-                if clients.isEmpty { Text("No clients yet.").foregroundStyle(.secondary) }
+                if clients.isEmpty { Text("No clients yet.").foregroundStyle(GB.mute) }
                 ForEach(clients) { c in
                     let mine = business.filter { $0.client === c && $0.startDate >= yearStart }
                     HStack {
                         Text(c.name)
                         Spacer()
                         Text("\(Fmt.miles(mine.map(\.miles).reduce(0, +))) mi this year")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(GBType.text(.caption)).foregroundStyle(GB.mute)
                     }
                 }
                 .onDelete { idx in

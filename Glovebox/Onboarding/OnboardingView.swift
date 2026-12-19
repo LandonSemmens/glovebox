@@ -9,12 +9,23 @@ struct OnboardingView: View {
     @ObservedObject private var tracker = DriveTracker.shared
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var index = 0
+    @State private var index = OnboardingView.firstStep
     @State private var forward = true
     @State private var notifications: UNAuthorizationStatus = .notDetermined
     @State private var showRestore = false
 
     private let steps = OnboardingStep.all
+
+    /// Debug builds: CI opens a given step with `-onboardingStep N` for screenshots.
+    private static var firstStep: Int {
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "-onboardingStep"), i + 1 < args.count, let n = Int(args[i + 1]) {
+            return min(max(0, n), OnboardingStep.all.count - 1)
+        }
+        #endif
+        return 0
+    }
     private var step: OnboardingStep { steps[index] }
     private var isLast: Bool { index == steps.count - 1 }
 
