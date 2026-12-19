@@ -98,6 +98,7 @@ jobs:
           shot map 9 -screen map $DONE
           shot summaries 8 -screen summaries $DONE
           shot settings 8 -screen settings $DONE
+          shot reports 8 -screen reports $DONE
           ls -l shots
       - uses: actions/upload-artifact@v4
         if: always()

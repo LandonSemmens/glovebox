@@ -18,8 +18,10 @@ enum WidgetSync {
                           endName: $0.endName, miles: $0.miles, classification: $0.classificationRaw,
                           value: $0.value, route: $0 === last ? lastRoute : [])
         }
-        WidgetSnapshotStore.write(WidgetSnapshot.build(from: input, now: now))
+        let snapshot = WidgetSnapshot.build(from: input, now: now)
+        WidgetSnapshotStore.write(snapshot)
         WidgetCenter.shared.reloadAllTimelines()
+        DailyNudge.reschedule(count: snapshot.unsortedCount, value: snapshot.unsortedValue ?? 0, now: now)
 
         if let last, lastRoute.count >= 4, WidgetMapStore.savedDriveStart() != last.startDate {
             let start = last.startDate

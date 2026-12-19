@@ -42,6 +42,7 @@ struct ToSortView: View {
                                                 removal: .opacity))
                 }
                 TrackingIssueBanner()
+                AutoSortReceipt(drives: drives)
 
                 if unsorted.isEmpty {
                     AllSortedState(hasAnyDrives: !drives.isEmpty) { showAdd = true }
@@ -54,21 +55,13 @@ struct ToSortView: View {
                     if suggested.count > 1 {
                         ConfirmAllButton(drives: suggested)
                     }
-                    ForEach(unsorted) { d in
-                        SwipeToSort(onBusiness: { sort(d, .business) }, onPersonal: { sort(d, .personal) }) {
-                            DriveCard(drive: d, showsKind: false, zoom: zoom)
+                    ForEach(DayGroup.split(unsorted)) { group in
+                        if unsorted.count > 1 {
+                            DayHeader(group: group)
                         }
-                        .contextMenu {
-                            Button("Business", systemImage: Classification.business.symbol) { sort(d, .business) }
-                            Button("Personal", systemImage: Classification.personal.symbol) { sort(d, .personal) }
-                            Button("Move to Trash", systemImage: "trash", role: .destructive) { trash(d) }
+                        ForEach(group.drives) { d in
+                            card(d)
                         }
-                        .accessibilityActions {
-                            Button("Business") { sort(d, .business) }
-                            Button("Personal") { sort(d, .personal) }
-                            Button("Move to Trash") { trash(d) }
-                        }
-                        .transition(.asymmetric(insertion: .opacity, removal: .opacity.combined(with: .scale(scale: 0.92))))
                     }
                 }
             }
@@ -100,6 +93,23 @@ struct ToSortView: View {
         }
         .sheet(isPresented: $showAdd) { NavigationStack { DriveEditorView(drive: nil) } }
         .sheet(isPresented: $showReports) { NavigationStack { ReportsView() } }
+    }
+
+    private func card(_ d: Drive) -> some View {
+        SwipeToSort(onBusiness: { sort(d, .business) }, onPersonal: { sort(d, .personal) }) {
+            DriveCard(drive: d, showsKind: false, zoom: zoom)
+        }
+        .contextMenu {
+            Button("Business", systemImage: Classification.business.symbol) { sort(d, .business) }
+            Button("Personal", systemImage: Classification.personal.symbol) { sort(d, .personal) }
+            Button("Move to Trash", systemImage: "trash", role: .destructive) { trash(d) }
+        }
+        .accessibilityActions {
+            Button("Business") { sort(d, .business) }
+            Button("Personal") { sort(d, .personal) }
+            Button("Move to Trash") { trash(d) }
+        }
+        .transition(.asymmetric(insertion: .opacity, removal: .opacity.combined(with: .scale(scale: 0.92))))
     }
 
     private func sort(_ d: Drive, _ kind: Classification) {

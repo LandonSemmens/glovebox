@@ -7,7 +7,7 @@ struct SortingSettingsView: View {
     @Query private var places: [Place]
     @Query private var clients: [Client]
     @AppStorage(SortSettings.suggestKey) private var suggest = true
-    @AppStorage(SortSettings.autoKey) private var auto = false
+    @AppStorage(SortSettings.autoKey) private var auto = true
     @AppStorage(SortSettings.routesKey) private var routes = true
     @AppStorage(SortSettings.calendarKey) private var calendarOn = false
     @AppStorage(SortSettings.workOnKey) private var workOn = false
@@ -31,7 +31,7 @@ struct SortingSettingsView: View {
             } header: {
                 Text("Suggestions")
             } footer: {
-                Text("Each drive in To sort shows what Glovebox thinks and why, such as \"Frequent route\" or \"Calendar: Smith\". One tap confirms it. With the second switch on, a drive that a named place, a client's calendar event or a route you have driven three times the same way points at is sorted for you, and says so on the drive. Work hours alone never sort a drive by themselves.")
+                Text("Each drive in To sort shows what Glovebox thinks and why, such as \"Frequent route\" or \"Calendar: Smith\". One tap confirms it. With the second switch on, a drive that a named place, a client's calendar event or a route you have driven three times the same way points at is sorted for you. Those drives wait under \"Sorted for you\" on To sort until you say they look right, and any of them can be sent back. Work hours alone never sort a drive by themselves.")
             }
             .listRowBackground(Color.card)
 

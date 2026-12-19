@@ -105,6 +105,12 @@ enum SampleDrives {
                     d.purpose = purposes.first { $0.name == trip.purpose && $0.classification == trip.kind }
                         ?? purposes.first { $0.name == (trip.kind == .business ? "Business" : "Personal") }
                     if !trip.client.isEmpty { d.client = Store.client(named: trip.client, in: ctx) }
+                    // Two days back, the rules sorted these on their own ("Sorted for you").
+                    if day == 2 {
+                        d.autoSorted = true
+                        d.suggestionReason = "Named place: \(trip.to.name)"
+                        d.suggestionConfidence = 0.95
+                    }
                 }
                 ctx.insert(d)
                 if let cost = trip.expense {

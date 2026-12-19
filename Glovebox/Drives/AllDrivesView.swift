@@ -39,11 +39,7 @@ struct AllDrivesView: View {
         }
     }
 
-    private var days: [DayGroup] {
-        let cal = Calendar.current
-        let grouped = Dictionary(grouping: shown) { cal.startOfDay(for: $0.startDate) }
-        return grouped.keys.sorted(by: >).map { DayGroup(day: $0, drives: grouped[$0] ?? []) }
-    }
+    private var days: [DayGroup] { DayGroup.split(shown) }
 
     private var picked: [Drive] { drives.filter { selection.contains($0.persistentModelID) } }
 
@@ -202,42 +198,5 @@ struct AllDrivesView: View {
             WidgetSync.refresh(ctx)
         }
         selection.removeAll()
-    }
-}
-
-struct DayGroup: Identifiable {
-    let day: Date
-    let drives: [Drive]
-    var id: Date { day }
-    var miles: Double { drives.map(\.miles).reduce(0, +) }
-    var value: Double { drives.map(\.value).reduce(0, +) }
-}
-
-/// "TUE, DEC 16 · 3 drives" with the day's miles and business value, pinned while scrolling.
-private struct DayHeader: View {
-    let group: DayGroup
-
-    private var title: String {
-        let cal = Calendar.current
-        if cal.isDateInToday(group.day) { return "Today" }
-        if cal.isDateInYesterday(group.day) { return "Yesterday" }
-        return group.day.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
-    }
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(title).gbLabel(12, color: GB.fog)
-            Text("· \(group.drives.count)").gbLabel(12)
-            Spacer(minLength: 8)
-            Text("\(Fmt.miles(group.miles)) mi").font(GBType.figure(13)).foregroundStyle(GB.fog)
-            if group.value > 0 {
-                Text(Fmt.money(group.value)).font(GBType.figure(13)).foregroundStyle(GB.greenInk)
-            }
-        }
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity)
-        .background(GB.asphalt)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
     }
 }

@@ -54,6 +54,7 @@ enum Store {
     static func sort(_ drive: Drive, as c: Classification, in ctx: ModelContext) {
         drive.clearSuggestion()
         drive.classification = c
+        drive.autoSorted = false
         let name = c == .business ? "Business" : "Personal"
         let all = (try? ctx.fetch(FetchDescriptor<Purpose>())) ?? []
         if drive.purpose == nil || drive.purpose?.classification != c {
@@ -90,6 +91,17 @@ enum Store {
         guard drive.hasSuggestion, let kind = Classification(rawValue: drive.suggestedClassificationRaw), kind != .unsorted else { return }
         apply(drive, kind: kind, purposeName: drive.suggestedPurposeName, clientName: drive.suggestedClientName, in: ctx)
         drive.clearSuggestion()
+        try? ctx.save()
+        WidgetSync.refresh(ctx)
+    }
+
+    /// Undoes an automatic sort: the drive goes back to To sort with the rules' pick as its suggestion.
+    static func unsort(_ drive: Drive, in ctx: ModelContext) {
+        drive.suggestedClassificationRaw = drive.classificationRaw
+        drive.suggestedPurposeName = drive.purpose?.name ?? ""
+        drive.suggestedClientName = drive.client?.name ?? ""
+        drive.classification = .unsorted
+        drive.autoSorted = false
         try? ctx.save()
         WidgetSync.refresh(ctx)
     }

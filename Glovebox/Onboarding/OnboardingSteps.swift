@@ -39,7 +39,7 @@ extension OnboardingStep {
                        without: "Drives still log, but starts and ends are slower and less exact.",
                        permission: .motion),
         OnboardingStep(art: .notifications, title: "Notifications",
-                       paragraphs: ["A short note when a drive is logged, a warning if tracking stops, and a reminder before SideStore's 7-day signature runs out.",
+                       paragraphs: ["A note when a drive is logged, with Business and Personal buttons, an evening reminder when drives are waiting, a warning if tracking stops, and a reminder before SideStore's 7-day signature runs out.",
                                     "They're made on this phone. Nothing is sent anywhere."],
                        without: "You won't hear that tracking stopped or that the app is about to expire, so days of drives could go missing.",
                        permission: .notifications),

@@ -22,6 +22,7 @@ private struct ScreenshotDriver: ViewModifier {
     @Environment(\.modelContext) private var ctx
     @State private var detail: Drive?
     @State private var map: Drive?
+    @State private var reports = false
 
     private static var screen: String? {
         let args = ProcessInfo.processInfo.arguments
@@ -35,6 +36,7 @@ private struct ScreenshotDriver: ViewModifier {
             .fullScreenCover(item: $detail) { d in
                 NavigationStack { DriveDetailContent(drive: d) }
             }
+            .sheet(isPresented: $reports) { NavigationStack { ReportsView() } }
             .fullScreenCover(item: $map) { d in
                 let pts = DriveEdits.track(d)
                 RouteMapScreen(drive: d, points: pts, stops: StopFinder.stops(pts))
@@ -51,6 +53,9 @@ private struct ScreenshotDriver: ViewModifier {
         case "drives": tab = .all
         case "summaries": tab = .summaries
         case "settings": tab = .settings
+        case "reports":
+            try? await Task.sleep(for: .milliseconds(600))
+            reports = true
         case "detail", "map":
             let all = (try? ctx.fetch(FetchDescriptor<Drive>(predicate: #Predicate { $0.deletedAt == nil }))) ?? []
             let best = all.filter { $0.classification == .business }

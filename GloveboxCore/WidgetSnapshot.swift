@@ -60,6 +60,8 @@ struct WidgetSnapshot: Codable, Equatable {
     var unsortedValue: Double? = nil
     /// The last drive's route, thinned to at most `routePointsKept` points, flat [lat, lon, ...].
     var lastRoute: [Double]? = nil
+    /// The newest finished drive still waiting in To sort (the widget's Business / Personal buttons).
+    var nextToSort: LastDrive? = nil
 
     static let monthsKept = 14
     static let daysKept = 7
@@ -75,6 +77,7 @@ struct WidgetSnapshot: Codable, Equatable {
         var unsortedMiles = 0.0
         var unsortedValue = 0.0
         var last: SnapshotDrive?
+        var newestUnsorted: SnapshotDrive?
         let today = calendar.startOfDay(for: now)
         var days: [DayTotal] = (0..<daysKept).reversed().compactMap { back in
             calendar.date(byAdding: .day, value: -back, to: today).map { DayTotal(day: $0) }
@@ -95,6 +98,7 @@ struct WidgetSnapshot: Codable, Equatable {
                 unsortedCount += 1
                 unsortedMiles += d.miles
                 unsortedValue += d.miles * MileageRates.rate(on: d.startDate, calendar: calendar)
+                if d.endDate <= now, newestUnsorted == nil || d.startDate > newestUnsorted!.startDate { newestUnsorted = d }
             }
             let dayStart = calendar.startOfDay(for: d.startDate)
             if let i = days.firstIndex(where: { $0.day == dayStart }) {
@@ -126,7 +130,12 @@ struct WidgetSnapshot: Codable, Equatable {
             },
             days: days,
             unsortedValue: unsortedValue,
-            lastRoute: last.map { thin($0.route, to: routePointsKept) })
+            lastRoute: last.map { thin($0.route, to: routePointsKept) },
+            nextToSort: newestUnsorted.map {
+                LastDrive(startDate: $0.startDate, endDate: $0.endDate, startName: $0.startName,
+                          endName: $0.endName, miles: $0.miles, classification: $0.classification,
+                          value: $0.miles * MileageRates.rate(on: $0.startDate, calendar: calendar))
+            })
     }
 
     /// Every n-th point of a flat [lat, lon, ...] list so at most `count` points remain;

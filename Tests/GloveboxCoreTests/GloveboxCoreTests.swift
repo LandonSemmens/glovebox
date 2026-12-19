@@ -296,7 +296,7 @@ final class LiveDriveTests: XCTestCase {
     func testNoticeText() {
         let a = DriveNotices.logged(miles: 4.24, value: 3.2224, business: false)
         XCTAssertEqual(a.title, "Drive logged")
-        XCTAssertEqual(a.body, "4.2 mi. $3.22 if business. Open Glovebox to sort it.")
+        XCTAssertEqual(a.body, "4.2 mi. $3.22 if business. Press and hold to sort it.")
         let b = DriveNotices.logged(miles: 10, value: 7.6, business: true)
         XCTAssertEqual(b.body, "10.0 mi. Business, $7.60")
         XCTAssertEqual(DriveNotices.detected().title, "Drive detected")

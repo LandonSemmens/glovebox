@@ -1,31 +1,114 @@
 import SwiftUI
 import WidgetKit
 
-// MARK: - To sort (small): how many drives wait, and what they'd be worth
+// MARK: - To sort (small, medium): how many drives wait, with Business / Personal for the newest
 
 private struct ToSortView: View {
+    @Environment(\.widgetFamily) private var family
     let entry: SummaryEntry
+
     var body: some View {
         let s = entry.snapshot
+        Group {
+            if family == .systemMedium {
+                HStack(alignment: .top, spacing: 14) {
+                    counter(s, figure: 44).frame(width: 104, alignment: .leading)
+                    if let next = s.nextToSort {
+                        NextDrive(drive: next, compact: false)
+                    } else {
+                        Text(s.unsortedCount == 0 ? "Nothing waiting. New drives show up here with a Business and a Personal button." : "Open Glovebox to sort.")
+                            .font(GBType.text(.caption)).foregroundStyle(GB.mute)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                    }
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    counter(s, figure: s.nextToSort == nil ? 52 : 40)
+                    if let next = s.nextToSort {
+                        Spacer(minLength: 4)
+                        NextDrive(drive: next, compact: true)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .widgetURL(WidgetSnapshotStore.toSortURL)
+        .containerBackground(GB.asphalt, for: .widget)
+    }
+
+    @ViewBuilder private func counter(_ s: WidgetSnapshot, figure: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             WidgetLabel(text: "To sort", color: s.unsortedCount == 0 ? GB.mute : GB.yellow)
             Text("\(s.unsortedCount)")
-                .font(GBType.display(52, .black))
+                .font(GBType.display(figure, .black))
                 .foregroundStyle(s.unsortedCount == 0 ? GB.greenInk : GB.paper)
+                .contentTransition(.numericText(value: Double(s.unsortedCount)))
                 .widgetAccentable()
-            Spacer(minLength: 0)
             if s.unsortedCount == 0 {
                 Text("All sorted").font(GBType.text(.subheadline, .semibold)).foregroundStyle(GB.fog)
-            } else {
+            } else if family == .systemMedium || s.nextToSort == nil {
+                Spacer(minLength: 0)
                 Text("\(WidgetText.miles(s.unsortedMiles)) mi waiting")
                     .font(GBType.figure(12, bold: false)).foregroundStyle(GB.fog)
                 LoggedValue(value: s.unsortedValue ?? 0, size: 12, suffix: "if business")
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
-        .widgetURL(WidgetSnapshotStore.toSortURL)
-        .containerBackground(GB.asphalt, for: .widget)
+    }
+}
+
+/// The newest drive waiting, with buttons that sort it without opening the app.
+private struct NextDrive: View {
+    let drive: LastDrive
+    let compact: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: compact ? 6 : 4) {
+            if compact {
+                Text("\(WidgetText.miles(drive.miles)) mi · \(drive.startDate.formatted(date: .omitted, time: .shortened))")
+                    .font(GBType.figure(11, bold: false)).foregroundStyle(GB.fog)
+                    .lineLimit(1).minimumScaleFactor(0.8)
+            } else {
+                Text(drive.startDate.formatted(.dateTime.weekday(.abbreviated).hour().minute()))
+                    .gbLabel(10)
+                Text(WidgetText.route(start: drive.startName, end: drive.endName))
+                    .font(GBType.text(.subheadline, .semibold)).foregroundStyle(GB.paper)
+                    .lineLimit(2)
+                HStack(spacing: 6) {
+                    Text("\(WidgetText.miles(drive.miles)) mi").font(GBType.figure(12)).foregroundStyle(GB.fog)
+                    Text(WidgetText.money(drive.value)).font(GBType.figure(12)).foregroundStyle(GB.greenInk)
+                }
+                Spacer(minLength: 0)
+            }
+            HStack(spacing: 6) {
+                SortButton(drive: drive, business: true, compact: compact)
+                SortButton(drive: drive, business: false, compact: compact)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct SortButton: View {
+    let drive: LastDrive
+    let business: Bool
+    let compact: Bool
+
+    var body: some View {
+        Button(intent: SortDriveIntent(driveStart: drive.startDate, business: business)) {
+            HStack(spacing: 5) {
+                Image(systemName: business ? "briefcase.fill" : "house.fill").font(.system(size: 12, weight: .semibold))
+                if !compact {
+                    Text(business ? "Business" : "Personal").font(GBType.text(.caption, .bold)).lineLimit(1)
+                }
+            }
+            .foregroundStyle(business ? GB.asphalt : GB.paper)
+            .frame(maxWidth: .infinity)
+            .frame(height: compact ? 30 : 32)
+            .background(business ? GB.greenInk : GB.yellow.opacity(0.22), in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(business ? "Mark as business" : "Mark as personal")
     }
 }
 
@@ -35,8 +118,8 @@ struct ToSortWidget: Widget {
             ToSortView(entry: entry)
         }
         .configurationDisplayName("To sort")
-        .description("Drives waiting for Business or Personal, and what they'd be worth as business.")
-        .supportedFamilies([.systemSmall])
+        .description("Drives waiting for Business or Personal. Sort the newest one right from the widget.")
+        .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
 

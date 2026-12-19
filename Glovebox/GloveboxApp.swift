@@ -5,6 +5,11 @@ import UIKit
 final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        // Before launch ends, so a notification button that launched the app reaches the router.
+        NotificationRouter.install()
+        SortBridge.handler = { start, business in
+            QuickSort.sort(startedAt: start, as: business ? .business : .personal)
+        }
         // Runs for background relaunches too (geofence exit, significant location change).
         DriveTracker.shared.start(launchOptions: launchOptions)
         ReportAutoSaver.registerBackgroundTask()
@@ -78,6 +83,7 @@ struct RootView: View {
         .onOpenURL { url in
             if url.scheme == "glovebox" { tab = .toSort }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .openToSort)) { _ in tab = .toSort }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active:

@@ -16,6 +16,14 @@ private func drive(_ start: Date, _ miles: Double, _ kind: String, value: Double
                   miles: miles, classification: kind, value: value, route: route)
 }
 
+private extension SnapshotDrive {
+    func with(end: Date) -> SnapshotDrive {
+        var d = self
+        d.endDate = end
+        return d
+    }
+}
+
 final class WidgetExtrasTests: XCTestCase {
     func testWeekDaysOldestFirstWithKinds() {
         let now = at(2026, 12, 18, 15)
@@ -41,6 +49,22 @@ final class WidgetExtrasTests: XCTestCase {
             drive(at(2026, 3, 2), 10, "unsorted"),   // 0.725
         ], now: at(2026, 12, 18), calendar: cal)
         XCTAssertEqual(s.unsortedValue ?? 0, 14.85, accuracy: 0.0001)
+    }
+
+    func testNextToSortIsTheNewestFinishedUnsortedDrive() {
+        let now = at(2026, 12, 18, 15)
+        let s = WidgetSnapshot.build(from: [
+            drive(at(2026, 12, 18, 9), 10, "unsorted"),
+            drive(at(2026, 12, 18, 11), 4, "unsorted"),
+            drive(at(2026, 12, 18, 13), 6, "business", value: 4.56),
+            drive(at(2026, 12, 18, 14), 2, "unsorted").with(end: at(2026, 12, 18, 16)),   // still going
+        ], now: now, calendar: cal)
+        XCTAssertEqual(s.nextToSort?.startDate, at(2026, 12, 18, 11))
+        XCTAssertEqual(s.nextToSort?.miles, 4)
+        XCTAssertEqual(s.nextToSort?.value ?? 0, 4 * 0.76, accuracy: 0.0001)
+
+        let none = WidgetSnapshot.build(from: [drive(at(2026, 12, 18, 9), 10, "personal")], now: now, calendar: cal)
+        XCTAssertNil(none.nextToSort)
     }
 
     func testLastRouteIsThinnedAndKeepsEnds() {

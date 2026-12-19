@@ -37,6 +37,14 @@ struct ShortcutsGuideView: View {
             }
             .font(GBType.text(.footnote))
             .listRowBackground(Color.card)
+
+            Section("Ask Siri") {
+                Text("\u{201C}Glovebox miles this month\u{201D} answers with this month's miles, the business share and what it's worth.")
+                Text("\u{201C}What was my last drive in Glovebox?\u{201D} says how far it was, where it went and whether it's sorted.")
+                Text("\u{201C}Start a drive in Glovebox\u{201D} and \u{201C}End my drive in Glovebox\u{201D} work hands-free too.")
+            }
+            .font(GBType.text(.footnote))
+            .listRowBackground(Color.card)
         }
         .asphalt()
         .navigationTitle("Start from your car")

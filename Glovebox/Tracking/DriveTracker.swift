@@ -202,7 +202,10 @@ final class DriveTracker: NSObject, ObservableObject, CLLocationManagerDelegate 
             if Notify.enabled {
                 let n = DriveNotices.logged(miles: d.miles, value: d.miles * MileageRates.rate(on: d.startDate),
                                             business: d.classification == .business)
-                Notify.post(id: "logged", title: n.title, body: n.body)
+                let unsorted = d.classification == .unsorted
+                Notify.post(id: "logged.\(Int(d.startDate.timeIntervalSince1970))", title: n.title, body: n.body,
+                            category: unsorted ? NotificationRouter.loggedCategory : "",
+                            info: [NotificationRouter.driveKey: d.startDate.timeIntervalSince1970])
             }
             log.add(String(format: "Saved drive %.2f mi, %@ to %@%@", d.miles,
                            trip.start.formatted(date: .omitted, time: .shortened),
@@ -483,10 +486,13 @@ enum Notify {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
     }
 
-    static func post(id: String, title: String, body: String) {
+    static func post(id: String, title: String, body: String, category: String = "",
+                     info: [String: Double] = [:]) {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
+        content.categoryIdentifier = category
+        content.userInfo = info
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
     }
 }

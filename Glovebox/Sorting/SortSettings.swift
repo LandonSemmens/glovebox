@@ -23,7 +23,7 @@ enum SortSettings {
     /// Master switch: suggestions at all.
     static var suggestionsOn: Bool { bool(suggestKey, true) }
     /// Let rules at or above the high-confidence line sort a drive without a tap.
-    static var autoSortOn: Bool { bool(autoKey, false) }
+    static var autoSortOn: Bool { bool(autoKey, true) }
     static var routesOn: Bool { bool(routesKey, true) }
     static var calendarOn: Bool { bool(calendarKey, false) }
 

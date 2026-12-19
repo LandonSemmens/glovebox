@@ -50,7 +50,7 @@ enum DriveNotices {
 
     /// `value` is miles times the rate that applies to the drive's date.
     static func logged(miles m: Double, value: Double, business: Bool) -> Text {
-        let tail = business ? "Business, \(money(value))" : "\(money(value)) if business. Open Glovebox to sort it."
+        let tail = business ? "Business, \(money(value))" : "\(money(value)) if business. Press and hold to sort it."
         return Text(title: "Drive logged", body: "\(miles(m)) mi. \(tail)")
     }
 

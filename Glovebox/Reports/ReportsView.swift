@@ -26,6 +26,8 @@ struct ReportsView: View {
     var body: some View {
         let preview = ReportData.build(range, scope: scope, ctx)
         Form {
+            TaxCheckSection()
+
             Section {
                 Picker("Period", selection: $presetRaw) {
                     ForEach(ReportPreset.allCases) { p in Text(p.title).tag(p.rawValue) }

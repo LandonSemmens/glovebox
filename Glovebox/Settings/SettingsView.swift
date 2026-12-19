@@ -12,8 +12,20 @@ struct SettingsView: View {
     @ObservedObject private var tracker = DriveTracker.shared
     @AppStorage(LiveDriveSetting.key) private var liveOn = true
     @AppStorage(Notify.enabledKey) private var notifyOn = true
+    @AppStorage(DailyNudge.enabledKey) private var nudgeOn = true
+    @AppStorage(DailyNudge.minuteKey) private var nudgeMinute = DailyNudge.defaultMinute
     @State private var showWelcome = false
     @State private var loadingSamples = false
+
+    /// The reminder time as a date today, for the picker.
+    private var nudgeTime: Binding<Date> {
+        Binding {
+            Calendar.current.date(bySettingHour: nudgeMinute / 60, minute: nudgeMinute % 60, second: 0, of: .now) ?? .now
+        } set: { date in
+            let c = Calendar.current.dateComponents([.hour, .minute], from: date)
+            nudgeMinute = (c.hour ?? 18) * 60 + (c.minute ?? 0)
+        }
+    }
 
     var body: some View {
         List {
@@ -45,6 +57,25 @@ struct SettingsView: View {
                 }
             }
             .onChange(of: notifyOn) { _, on in if on { Notify.requestPermission() } }
+
+            Section {
+                Toggle(isOn: $nudgeOn) { SettingsLabel("Remind me to sort", symbol: "moon.stars") }
+                if nudgeOn {
+                    DatePicker(selection: nudgeTime, displayedComponents: .hourAndMinute) {
+                        SettingsLabel("Time", symbol: "clock")
+                    }
+                }
+            } header: {
+                SettingsHeader("Evening reminder")
+            } footer: {
+                SettingsFooter("Only on days drives are waiting; tapping it opens To sort. To sort one drive without opening the app, press and hold its Drive logged note.")
+            }
+            .listRowBackground(GB.card)
+            .onChange(of: nudgeOn) { _, on in
+                if on { Notify.requestPermission() }
+                WidgetSync.refresh(ctx)
+            }
+            .onChange(of: nudgeMinute) { _, _ in WidgetSync.refresh(ctx) }
 
             Section {
                 NavigationLink { SortingSettingsView() } label: {

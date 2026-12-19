@@ -41,3 +41,32 @@ struct MarkBusinessIntent: LiveActivityIntent {
         return .result()
     }
 }
+
+/// Sorting from the To sort widget. The widget runs in its own process; like the Live Activity
+/// buttons, this intent runs in the app's process, where the database is.
+enum SortBridge {
+    @MainActor static var handler: ((Date, Bool) -> Void)?
+}
+
+struct SortDriveIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Sort a drive"
+    static let description = IntentDescription("Marks one drive as business or personal.")
+    static let isDiscoverable = false
+
+    @Parameter(title: "Drive start") var driveStart: Double
+    @Parameter(title: "Business") var business: Bool
+
+    init() {}
+
+    init(driveStart: Date, business: Bool) {
+        self.driveStart = driveStart.timeIntervalSince1970
+        self.business = business
+    }
+
+    func perform() async throws -> some IntentResult {
+        let start = Date(timeIntervalSince1970: driveStart)
+        let isBusiness = business
+        await MainActor.run { SortBridge.handler?(start, isBusiness) }
+        return .result()
+    }
+}
